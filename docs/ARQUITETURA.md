@@ -1,4 +1,4 @@
-# EPINOX SHUTTER FX — arquitetura (v0.1.0)
+# EPINOX SHUTTER FX — arquitetura (v1.0.0)
 
 ## Separação de responsabilidades
 | Camada | Onde | Regras |
@@ -34,9 +34,28 @@ saída    = entrada * (1 - MIX * AMOUNT * (1 - g))
 - Presets do usuário: XML `.epxshutter` com `schema`, `pluginVersion`, `mode`, parâmetros por nome (não por índice) e os passos.
   Campos desconhecidos são ignorados, valores fora da faixa são limitados: presets futuros (Fase 2) não quebram a v0.1.
 
-## Fase 2 (planejado, não implementado)
-- 32 passos: troca do comprimento só na volta do ciclo, para não pular de fase.
-- STUTTER: buffer circular pré-alocado no `prepareToPlay`, captura no início do passo, repetição com crossfade nas emendas.
-- RHYTHM: acentos e piso de groove com headroom, sem saturação no caminho limpo.
-- Swing por par de passos; randomização com semente (determinista).
-- O formato do preset já guarda `mode`, para esses modos entrarem sem migração.
+## Modos (v1.0.0)
+| Modo | O que faz | Faixas |
+|---|---|---|
+| GATE | `alvo = nivel * SHAPE(fase)` nos passos ligados, 0 nos desligados (igual à v0.1) | nível, chance |
+| STUTTER | passo ligado: repete o começo do passo `REPEAT` (2-8) vezes; desligado: som normal. `saida = vivo + mix*amount*e*(nivel*repeticao - vivo)`, `e` suavizado em 1 ms, janela de 1 ms em cada emenda | nível, repeat, chance |
+| RHYTHM | `alvo = nivel_i + (nivel_proximo - nivel_i) * curva(SHAPE, fase)`: o volume anda, sem corte seco | nível, chance |
+| SEQUENCER | `REPEAT` pulsos no passo; cada pulso aberto por `GATE` do seu tempo, com SHAPE dentro do pulso | nível, gate, repeat, chance |
+
+- O buffer do STUTTER (8 s, potência de 2) é alocado em `prepare()`; `process()` não aloca.
+- A repetição parte do início real do passo (mesmo se o modo for ligado no meio do passo).
+
+## Comprimento, swing e chance
+- `locate(ppq, passo, comprimento, swing)` devolve passo, fase, duração do passo e o número da volta.
+- Swing por par: o passo par fica com `0,5 + 0,25*swing` do par. Comprimento ímpar: o último passo fica reto.
+- Chance: `hash(volta, passo) < chance` (SplitMix64). Determinista: o mesmo trecho da música sempre dá o mesmo resultado.
+
+## Triggers
+- SYNC: posição da timeline. AUDIO/MIDI: `local = ppq - ppqDoUltimoTrigger`; o padrão recomeça no passo 0 na amostra do evento.
+- Áudio: envelope (ataque 0,5 ms, soltura 15 ms) do sidechain (bus 2, opcional) ou da própria entrada; dispara ao passar o limiar
+  (`SENS`: -6 a -48 dBFS), rearma abaixo de metade do limiar, com hold-off de 30 ms.
+- MIDI: posições dos note-on do bloco (até 256) entregues ao núcleo; o plugin não repassa MIDI.
+
+## Padrões A-D
+- 4 x 32 passos em `std::atomic` (sem trava). O parâmetro `Pattern` escolhe qual toca: automatizável.
+- Estado: um filho `PATTERN bank="n"` por padrão. Projeto da v0.1 (um `PATTERN` sem `bank`, 16 passos) vira A-D.

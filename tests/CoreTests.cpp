@@ -9,6 +9,7 @@
 
 #include "shutter/Core.h"
 #include "shutter/Presets.h"
+#include "reference/CoreV01.h"
 
 using namespace epinox::shutter::core;
 
@@ -257,30 +258,7 @@ int main() {
         EXPECT(distinct.size() == 16 && steps.front() == 0 && steps.back() == 15, "1/8T percorre 16 passos em 16/3 batidas");
     }
 
-    // ---------------- 12. presets de fabrica
-    {
-        std::set<std::string> names;
-        for (const auto& fp : kFactoryPresets) {
-            names.insert(fp.name);
-            EXPECT(fp.rate >= 0 && fp.rate < kNumRates, std::string("rate ") + fp.name);
-            EXPECT(static_cast<int>(fp.shape) >= 0 && static_cast<int>(fp.shape) < kNumShapes, std::string("shape ") + fp.name);
-            EXPECT(fp.amount >= 0 && fp.amount <= 100 && fp.smooth >= 0 && fp.smooth <= 100 && fp.mix >= 0 && fp.mix <= 100, std::string("faixa ") + fp.name);
-            int on = 0;
-            for (float v : fp.steps) { EXPECT(v >= 0.0f && v <= 1.0f, std::string("nivel ") + fp.name); on += v > 0.0f; }
-            EXPECT(on >= 3 && on <= 16, std::string("passos ligados ") + fp.name);
-            const auto pat = presetPattern(fp);
-            for (int i = 0; i < kSteps; ++i) EXPECT(pat[static_cast<std::size_t>(i)].on == (fp.steps[static_cast<std::size_t>(i)] > 0.0f), "padrao do preset");
-            std::vector<float> noise(48000, 0.5f);
-            const auto o = runEngine(noise, 48000.0, 512, pat, presetParams(fp), 128.0, 0.0, true);
-            bool fin = true; float mn = 1.0f;
-            for (float x : o) { fin = fin && std::isfinite(x); mn = std::min(mn, x); }
-            EXPECT(fin && mn < 0.45f, std::string("preset produz corte audivel: ") + fp.name);
-        }
-        EXPECT(names.size() == static_cast<std::size_t>(kNumFactoryPresets), "nomes unicos");
-        const char* expected[] = {"Techno Shutter", "Melodic Gate", "Rhythmic Flow", "Space Cut", "Minimal Pulse",
-                                  "Progressive Motion", "Dark Groove", "Industrial Sequence", "Broken Rhythm", "Deep Stutter"};
-        for (const char* n : expected) EXPECT(names.count(n) == 1, std::string("preset do documento: ") + n);
-    }
+#include "CoreTestsV2.inc"
 
     std::printf("%ld verificacoes, %ld falhas\n", g_checks, g_fail);
     return g_fail == 0 ? 0 : 1;

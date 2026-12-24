@@ -7,7 +7,7 @@ if(APPLE)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "macOS minimo" FORCE)
 endif()
 
-project(EpinoxShutterFX VERSION 0.1.0 LANGUAGES C CXX)
+project(EpinoxShutterFX VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,7 @@ target_include_directories(shutter_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/in
 
 enable_testing()
 add_executable(ShutterCoreTests tests/CoreTests.cpp)
+target_include_directories(ShutterCoreTests PRIVATE tests)
 target_link_libraries(ShutterCoreTests PRIVATE shutter_core)
 if(MSVC)
   target_compile_options(ShutterCoreTests PRIVATE /W4)
@@ -63,7 +64,7 @@ juce_add_plugin(EpinoxShutterFX
   PLUGIN_CODE EsFx
   PRODUCT_NAME "EPINOX SHUTTER FX"
   IS_SYNTH FALSE
-  NEEDS_MIDI_INPUT FALSE
+  NEEDS_MIDI_INPUT TRUE
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS FALSE

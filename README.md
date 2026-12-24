@@ -6,17 +6,17 @@ Feito para Ableton Live (10.1 ou mais novo) e outras DAWs. VST3 no Windows; VST3
 
 ![interface](docs/mockup-shutter-fx.png)
 
-## Estado (v0.1.0 — Fase 1)
+## Estado (v1.0.0)
 | Recurso | Estado |
 |---|---|
-| Matriz 16 passos (liga/desliga + intensidade) | feito, testado |
-| Modo GATE sincronizado (1/1 a 1/32 + tercinas) | feito, testado |
-| AMOUNT, SMOOTH, RATE, SHAPE, MIX | feito, testado |
-| 10 presets de fábrica + presets do usuário | feito, testado |
+| Modos GATE, STUTTER, RHYTHM, SEQUENCER | feito, testado |
+| 1 a 32 passos (polirritmia), swing, chance por passo | feito, testado |
+| Faixas por passo: nível, gate, repeat, chance | feito, testado |
+| Trigger: Sync, Áudio (sidechain ou entrada), MIDI | feito, testado (fora do Ableton) |
+| 4 padrões A-D automatizáveis, RANDOM, LIMPAR | feito, testado |
+| 60 presets de fábrica + presets do usuário | feito, testado |
 | Instaladores Windows e Mac | CI |
 | Teste no Ableton | pendente (usuário) |
-| Fase 2: Stutter, Rhythm, 32 passos, swing, randomização | próximas versões |
-| Fase 3: trigger por áudio/MIDI, polirritmia | depois |
 
 ## Instalar
 - **Windows:** `EPINOX-SHUTTER-FX-vX.Y.Z-Windows-Setup.exe` → `C:\Program Files\Common Files\VST3\EPINOX SHUTTER FX.vst3`
@@ -28,11 +28,13 @@ Os instaladores saem do GitHub Actions a cada push (aba **Actions** → execuç�
 publica uma **Release** com os instaladores dos dois sistemas e os SHA-256.
 
 ## Usar
-1. Coloque o SHUTTER FX numa faixa de áudio (ou depois de um instrumento).
-2. Escolha um preset na lista à direita ou pelas setas do topo.
-3. Desenhe os passos: arraste na barra para a intensidade; clique no LED embaixo para ligar/desligar.
-4. RATE escolhe a duração de cada passo; SHAPE a forma do volume dentro do passo; SMOOTH suaviza as bordas.
-5. AMOUNT e MIX dosam o efeito. **SALVAR** grava o seu preset.
+1. Coloque o SHUTTER FX numa faixa de áudio (ou depois de um instrumento) e escolha um preset (lista à direita ou setas).
+2. Escolha o modo nas abas: **GATE** (corta), **STUTTER** (repete), **RHYTHM** (volume em movimento) ou **SEQUENCER** (pulsos por passo).
+3. Desenhe os passos: arraste na barra para o valor da faixa escolhida (NÍVEL, GATE, REPEAT, CHANCE); clique no LED para ligar/desligar.
+4. **PASSOS** muda o comprimento (1 a 32); RATE a duração de cada passo; SHAPE a forma; SMOOTH suaviza as bordas; SWING dá balanço.
+5. **A B C D** guardam 4 padrões (automatize *Pattern* para trocar durante a música; Shift+clique copia). RANDOM sorteia, LIMPAR apaga.
+6. **TRIGGER:** *Audio* reinicia o padrão a cada ataque — no Ableton, escolha a faixa do kick no seletor de sidechain do plugin; *MIDI* reinicia a cada nota — crie uma faixa MIDI com *MIDI To* apontando para o SHUTTER FX.
+7. AMOUNT e MIX dosam o efeito. **SALVAR** grava o seu preset (com os 4 padrões).
 
 ## Build
 ```bash
@@ -45,10 +47,10 @@ Só o núcleo e os testes, sem baixar o JUCE: `cmake -S . -B build-core -DSHUTTE
 
 ## Estrutura
 ```
-include/shutter/Core.h      nucleo DSP (relogio por amostra, gate, shapes, rampas) - C++20, sem JUCE
-include/shutter/Presets.h   10 presets de fabrica
+include/shutter/Core.h      nucleo DSP (relogio por amostra, 4 modos, swing, chance, triggers) - C++20, sem JUCE
+include/shutter/Presets.h   60 presets de fabrica (gerado por tools/gen_presets.py)
 plugin/                     processador, interface e validacao (JUCE)
-tests/CoreTests.cpp         testes do nucleo
+tests/                      testes do nucleo (+ copia congelada do nucleo v0.1 para compatibilidade)
 installer/                  Inno Setup (Windows) e pkg (Mac)
 cmake/                      ajuste do JUCE: janela por software no Windows
 docs/ARQUITETURA.md         arquitetura e decisoes

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0 — 2026-12-24
+Fases 2 e 3 do blueprint completas e 50 presets novos (60 no total). Build e instalador para Windows (VST3) e Mac (VST3 + AU, universal).
+- **4 modos de verdade** (abas no topo, automatizáveis):
+  - **GATE:** o mesmo da v0.1, agora com CHANCE por passo. Os 10 presets da v0.1 soam **bit a bit iguais** (teste contra uma cópia congelada do núcleo da v0.1).
+  - **STUTTER:** os passos ligados repetem o começo do próprio passo de 2 a 8 vezes (faixa REPEAT); os desligados deixam o som passar. Buffer de 8 s alocado só no `prepareToPlay`; emendas com janela de 1 ms (sem clique).
+  - **RHYTHM:** o volume anda do nível de um passo ao do próximo, sem cortes secos; o SHAPE escolhe a curva (Square = degraus).
+  - **SEQUENCER:** cada passo com pulsos (REPEAT 1 a 8), tempo aberto de cada pulso (GATE 5% a 100%) e chance.
+- **Faixas por passo** acima da matriz: NÍVEL, GATE, REPEAT e CHANCE (só aparecem as que o modo usa). A CHANCE é sorteada de forma fixa por volta do padrão: o render/bounce sai sempre igual.
+- **PASSOS 1 a 32** (duas linhas acima de 16). Comprimentos como 5, 7 ou 12 criam **polirritmia** contra o compasso. Passos além do comprimento ficam apagados e não são editáveis.
+- **SWING** (0 a 100%): o passo par de cada par fica com 50% a 75% do tempo do par; comprimento ímpar deixa o último passo reto.
+- **TRIGGER:** SYNC (timeline), AUDIO (cada ataque reinicia o padrão no passo 0; usa o **sidechain** quando ligado, senão a própria entrada; SENS de -6 a -48 dBFS; detecção em menos de 4 amostras) e MIDI (cada note-on reinicia o padrão na amostra exata; no Ableton, mande uma faixa MIDI para o plugin).
+- **4 padrões (A, B, C, D)** por instância, com troca automatizável (parâmetro *Pattern*): dá para mudar de padrão durante a música. Shift+clique copia o padrão atual para outro. **RANDOM** (sorteia de acordo com o modo) e **LIMPAR**.
+- **SHAPE:** 3 formas novas (Triangle, Soft Square, Swell), 8 no total.
+- **60 presets** (10 da v0.1 + 50 novos) em todos os modos: Gate (24), Sequencer (16), Stutter (10) e Rhythm (10), incluindo polirritmia, swing, trigger por áudio e por MIDI. Gerados por `tools/gen_presets.py`.
+- **Compatibilidade:** projetos da v0.1 abrem com o mesmo som (o padrão de 16 passos vira A-D; novos parâmetros no padrão da v0.1). Presets do usuário da v0.1 (schema 1) carregam; os novos salvam modo, passos, swing, trigger e os 4 padrões (schema 2).
+- **Parâmetros automatizáveis (11):** Amount, Smooth, Rate, Shape, Mix, Mode, Length, Swing, Trigger, Sensitivity e Pattern.
+- **Testes:** núcleo com 8.430 verificações (compatibilidade bit a bit com a v0.1, MIX/AMOUNT 0 = original nos 4 modos, independência do tamanho de bloco, polirritmia, swing, chance, pulsos e gate do SEQUENCER, movimento do RHYTHM, repetições e emendas do STUTTER, trigger MIDI na amostra, trigger por áudio com sensibilidade e hold-off, estresse com automação extrema, 60 presets), conferidos por mutação. Validação do plugin (`ShutterPluginCheck`, 6.689 no Linux): som do plugin idêntico ao núcleo, estado com os 4 padrões, projeto e preset da v0.1, MIDI e sidechain pelo `processBlock`, troca de padrão automatizada, abas, faixas, 32 passos, RANDOM/LIMPAR/cópia e interface sem sobreposição em todos os modos.
+- **Não testado:** no Ableton (sidechain e roteamento de MIDI para o plugin são do Ableton e precisam ser conferidos lá) e num Mac real.
+
 ## 0.1.0 — 2026-12-24
 Primeira versão (Fase 1 do blueprint: MVP no modo GATE). Build e instalador para Windows (VST3) e Mac (VST3 + AU, universal).
 - **Matriz de 16 passos:** cada passo liga/desliga e tem intensidade própria. Arrastar na barra define a intensidade; clicar no LED (ou botão direito na barra) liga/desliga; arrastar pelos LEDs pinta vários passos. O passo que está tocando acende.

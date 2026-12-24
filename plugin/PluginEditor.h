@@ -1,16 +1,20 @@
 // EPINOX SHUTTER FX - interface. Desenhada em 960x540 (16:9) e escalada junto com a janela.
-// Layout segue o mockup (cabecalho com preset, aba do modo, matriz 16 passos, lista de presets, 5 controles,
-// painel de modo e rodape). Na Fase 1 so aparece o que funciona: modo GATE, sem STUTTER/RHYTHM/SEQUENCER/TRIGGER.
+// Cabecalho com preset; abas dos 4 modos; padroes A-D, RANDOM e LIMPAR; matriz de ate 32 passos com faixas
+// (NIVEL, GATE, REPEAT, CHANCE - so as que o modo usa); lista de presets; 5 controles; painel AVANCADO
+// (TRIGGER, SWING, SENS); rodape com estado. So aparece o que funciona.
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <array>
 #include <memory>
 
 #include "PluginProcessor.h"
 
-// Matriz de 16 passos: arrastar na barra = intensidade (e liga o passo); clique no LED embaixo ou botao direito
-// na barra = liga/desliga. Arrastar pelo LED pinta varios passos de uma vez.
+enum class Lane { Level = 0, Gate, Repeat, Chance };
+
+// Matriz de passos: arrastar na barra = valor da faixa escolhida (na faixa NIVEL tambem liga o passo);
+// clique no LED embaixo (ou botao direito na barra) = liga/desliga; arrastar pelos LEDs pinta varios passos.
 class StepMatrix final : public juce::Component, public juce::SettableTooltipClient {
 public:
     explicit StepMatrix(ShutterProcessor& p) : proc_(p) {}
@@ -19,16 +23,22 @@ public:
     void mouseDrag(const juce::MouseEvent& e) override;
     void mouseUp(const juce::MouseEvent& e) override;
     void setScale(float s) { scale_ = s; repaint(); }
+    void setLane(Lane l) { lane_ = l; repaint(); }
+    Lane lane() const { return lane_; }
 
+    int rows() const;  // 1 (ate 16 passos) ou 2
     juce::Rectangle<float> barBounds(int i) const;
     juce::Rectangle<float> ledBounds(int i) const;
-    int columnAt(float x) const;
+    int stepAt(juce::Point<float> p) const;  // -1 = fora
+
+    static float laneValue(Lane l, const epinox::shutter::core::Step& s, epinox::shutter::core::Mode m);  // 0..1 para desenhar
 
 private:
     void edit(const juce::MouseEvent& e, bool first);
     ShutterProcessor& proc_;
     float scale_ = 1.0f;
-    enum class Drag { None, Level, Toggle } drag_ = Drag::None;
+    Lane lane_ = Lane::Level;
+    enum class Drag { None, Value, Toggle } drag_ = Drag::None;
     bool toggleValue_ = true;
     int lastToggled_ = -1;
     bool edited_ = false;
@@ -48,6 +58,15 @@ public:
     int numPresetRows() const { return numRows(); }
     void choosePresetRow(int row);
     void stepPreset(int delta);
+    // cliques sincronos (o triggerClick do JUCE e assincrono)
+    void clickMode(int m) { modeTabs_[static_cast<std::size_t>(m)].onClick(); }
+    void clickBank(int b) { bankBtns_[static_cast<std::size_t>(b)].onClick(); }
+    void clickLane(int l) { laneTabs_[static_cast<std::size_t>(l)].onClick(); }
+    void clickRandom() { randomBtn_.onClick(); }
+    void clickClear() { clearBtn_.onClick(); }
+    void chooseLength(int len) { lengthBox_.setSelectedId(len, juce::dontSendNotification); lengthBox_.onChange(); }
+    bool laneVisible(int l) const { return laneTabs_[static_cast<std::size_t>(l)].isVisible(); }
+    void syncNow() { timerCallback(); }
     juce::Array<juce::Component*> controls();
 
     static constexpr int kBaseW = 960, kBaseH = 540;
@@ -58,6 +77,7 @@ private:
     void askSaveName();
     int numRows() const;
     int currentRow() const;
+    void updateLanes();
 
     // ListBoxModel (lista de presets)
     int getNumRows() override { return numRows(); }
@@ -72,16 +92,18 @@ private:
     juce::ListBox presetList_;
     juce::Label presetName_;
     juce::TextButton prevBtn_{"<"}, nextBtn_{">"}, saveBtn_{"SALVAR"};
-    juce::Slider amount_, smooth_, rate_, mix_;
-    juce::ComboBox shapeBox_;
+    std::array<juce::TextButton, 4> modeTabs_, bankBtns_, laneTabs_;
+    juce::TextButton randomBtn_{"RANDOM"}, clearBtn_{"LIMPAR"};
+    juce::ComboBox lengthBox_, shapeBox_, triggerBox_;
+    juce::Slider amount_, smooth_, rate_, mix_, swing_, sens_;
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
     using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-    std::unique_ptr<SA> amountA_, smoothA_, rateA_, mixA_;
-    std::unique_ptr<CA> shapeA_;
+    std::unique_ptr<SA> amountA_, smoothA_, rateA_, mixA_, swingA_, sensA_;
+    std::unique_ptr<CA> shapeA_, triggerA_;
     juce::TooltipWindow tooltips_{this, 700};
     juce::Array<juce::File> userFiles_;
-    int lastStep_ = -2;
-    std::size_t lastPatternHash_ = 0;
+    int lastStep_ = -2, lastTrig_ = 0, flash_ = 0, lastMode_ = -1;
+    std::size_t lastHash_ = 0;
     juce::String lastName_;
     float scale_ = 1.0f;
 
