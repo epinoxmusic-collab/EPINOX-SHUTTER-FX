@@ -33,7 +33,8 @@ jobs:
           VER=$(sed -n 's/^project(EpinoxShutterFX VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
-          VST3DIR=$(cygpath -w "$(dirname "$(find build -type d -name 'EPINOX SHUTTER FX.vst3' -path '*Release*' | head -1)")")
+          VST3DIR=$(cygpath -w "$PWD/$(dirname "$(find build -type d -name 'EPINOX SHUTTER FX.vst3' -path '*Release*' | head -1)")")
+          echo "VST3 em: $VST3DIR"
           export MSYS_NO_PATHCONV=1
           export MSYS2_ARG_CONV_EXCL="*"
           "$ISCC" "/DAppVersion=$VER" "/DVst3Dir=$VST3DIR" installer/windows/EpinoxShutterFX.iss
