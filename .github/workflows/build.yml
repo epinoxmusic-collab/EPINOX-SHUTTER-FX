@@ -1,0 +1,131 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar (baixa o JUCE e aplica a janela por software)
+        run: cmake -S . -B build
+      - name: Compilar (nucleo, testes, VST3, validacao)
+        run: cmake --build build --config Release --target ShutterCoreTests EpinoxShutterFX_VST3 ShutterPluginCheck --parallel
+      - name: Testes do nucleo DSP
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validacao do plugin (som, estado, presets, interface, renderizador)
+        run: |
+          CHK=$(find build -name "ShutterPluginCheck.exe" | head -1)
+          "$CHK"
+          "$CHK" --snapshot ui-snapshots
+      - name: Instalador (Inno Setup)
+        run: |
+          VER=$(sed -n 's/^project(EpinoxShutterFX VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          VST3DIR=$(cygpath -w "$(dirname "$(find build -type d -name 'EPINOX SHUTTER FX.vst3' -path '*Release*' | head -1)")")
+          export MSYS_NO_PATHCONV=1
+          export MSYS2_ARG_CONV_EXCL="*"
+          "$ISCC" "/DAppVersion=$VER" "/DVst3Dir=$VST3DIR" installer/windows/EpinoxShutterFX.iss
+          ls -la installer-out
+      - name: pluginval (validador externo, nivel 5) - informativo
+        continue-on-error: true
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          powershell -NoProfile -Command "Expand-Archive -Force pluginval.zip pluginval-bin"
+          V3=$(find build -type d -name "EPINOX SHUTTER FX.vst3" -path "*Release*" | head -1)
+          ./pluginval-bin/pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 "$V3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EPINOX-SHUTTER-FX-Windows
+          path: installer-out/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EPINOX-SHUTTER-FX-UI-Windows
+          path: ui-snapshots
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar (universal arm64 + x86_64)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Compilar (nucleo, testes, VST3, AU, validacao)
+        run: cmake --build build --target ShutterCoreTests EpinoxShutterFX_VST3 EpinoxShutterFX_AU ShutterPluginCheck --parallel
+      - name: Testes do nucleo DSP
+        run: ctest --test-dir build --output-on-failure
+      - name: Validacao do plugin
+        run: |
+          CHK=$(find build -type f -name ShutterPluginCheck -perm +111 | head -1)
+          "$CHK"
+          "$CHK" --snapshot ui-snapshots
+      - name: Conferir arquiteturas e macOS minimo (Intel 10.13 / Apple Silicon 11)
+        run: |
+          set -euo pipefail
+          for B in "$(find build -type d -name 'EPINOX SHUTTER FX.vst3' -path '*Release*' | head -1)" "$(find build -type d -name 'EPINOX SHUTTER FX.component' -path '*Release*' | head -1)"; do
+            BIN="$B/Contents/MacOS/EPINOX SHUTTER FX"
+            lipo -archs "$BIN"
+            vtool -arch x86_64 -show-build "$BIN" | grep -Eq "(minos|version)[[:space:]]+10\.13" || { echo "ERRO: x86_64 nao esta em 10.13"; exit 1; }
+            vtool -arch arm64 -show-build "$BIN" | grep -Eq "minos[[:space:]]+11\.0" || { echo "ERRO: arm64 nao esta em 11.0"; exit 1; }
+          done
+      - name: Instalador (.pkg com VST3 + AU)
+        run: |
+          VER=$(sed -n 's/^project(EpinoxShutterFX VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          chmod +x installer/macos/build-pkg.sh installer/macos/scripts/postinstall
+          installer/macos/build-pkg.sh "$VER" build installer-out
+      - name: auval (Audio Unit) - informativo
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$(find build -type d -name 'EPINOX SHUTTER FX.component' -path '*Release*' | head -1)" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -v aufx EsFx Epnx
+      - name: pluginval (VST3, nivel 5) - informativo
+        continue-on-error: true
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip -d pluginval-bin
+          V3=$(find build -type d -name "EPINOX SHUTTER FX.vst3" -path "*Release*" | head -1)
+          ./pluginval-bin/pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 "$V3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EPINOX-SHUTTER-FX-Mac
+          path: |
+            installer-out/*.pkg
+            installer-out/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EPINOX-SHUTTER-FX-UI-Mac
+          path: ui-snapshots
+
+  # Tag vX.Y.Z => cria a Release no GitHub com os instaladores dos dois sistemas (pagina fixa para baixar).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          find . -type f \( -name "*.exe" -o -name "*.pkg" -o -name "*.zip" \) -exec cp {} . \;
+          sha256sum *.exe *.pkg *.zip > SHA256SUMS.txt
+          gh release create "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" --title "EPINOX SHUTTER FX ${GITHUB_REF_NAME}" \
+            --notes "Instaladores para Windows (VST3) e Mac (VST3 + AU). Veja o CHANGELOG.md." *.exe *.pkg *.zip SHA256SUMS.txt
