@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 — 2026-12-24
+Marca nova no cabeçalho. Som, presets e parâmetros iguais à 1.0.0. Build e instalador para Windows e Mac.
+- Logo **EPINOX** (arco verde + letras, imagem com transparência embutida no plugin) e, ao lado, **SHUTTER FX** desenhado com letras finas e geométricas no mesmo estilo do logo, com a mesma largura, a mesma altura e a mesma base do EPINOX (FX em verde).
+- Marca num arquivo compartilhado entre os plugins Epinox (`plugin/EpinoxBrand.h`: paleta, logo e letras).
+- Correção: depois de redimensionar a janela, as abas de faixa (NÍVEL, CHANCE...) voltavam para a posição errada; agora ficam sempre lado a lado.
+- Não testado: no Ableton e num Mac real.
+
 ## 1.0.0 — 2026-12-24
 Fases 2 e 3 do blueprint completas e 50 presets novos (60 no total). Build e instalador para Windows (VST3) e Mac (VST3 + AU, universal).
 - **4 modos de verdade** (abas no topo, automatizáveis):

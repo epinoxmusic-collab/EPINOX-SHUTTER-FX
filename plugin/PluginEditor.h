@@ -101,6 +101,7 @@ private:
     std::unique_ptr<SA> amountA_, smoothA_, rateA_, mixA_, swingA_, sensA_;
     std::unique_ptr<CA> shapeA_, triggerA_;
     juce::TooltipWindow tooltips_{this, 700};
+    juce::Image logo_;  // EPINOX MUSIC
     juce::Array<juce::File> userFiles_;
     int lastStep_ = -2, lastTrig_ = 0, flash_ = 0, lastMode_ = -1;
     std::size_t lastHash_ = 0;

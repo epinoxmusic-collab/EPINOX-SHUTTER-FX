@@ -2,6 +2,9 @@
 
 #include <functional>
 
+#include "BinaryData.h"
+#include "EpinoxBrand.h"
+
 namespace core = epinox::shutter::core;
 
 namespace {
@@ -317,6 +320,7 @@ void StepMatrix::mouseUp(const juce::MouseEvent&) {
 // ================================================================= editor
 ShutterEditor::ShutterEditor(ShutterProcessor& p) : AudioProcessorEditor(&p), proc_(p), look_(std::make_unique<Look>()), matrix_(p) {
     setLookAndFeel(look_.get());
+    logo_ = juce::ImageCache::getFromMemory(BinaryData::epinoxlogo_png, BinaryData::epinoxlogo_pngSize);
 
     addAndMakeVisible(matrix_);
     matrix_.setTooltip("Arraste na barra para mudar o valor da faixa escolhida. Clique no LED (ou botao direito na barra) para ligar/desligar o passo.");
@@ -466,7 +470,7 @@ void ShutterEditor::resized() {
     randomBtn_.setBounds(R(712, 64, 108, 32));
     clearBtn_.setBounds(R(828, 64, 108, 32));
     // faixas e comprimento (dentro do painel da matriz)
-    for (int i = 0; i < 4; ++i) laneTabs_[static_cast<std::size_t>(i)].setBounds(R(36 + i * 82.0f, 112, 76, 24));
+    updateLanes();  // so as faixas do modo, lado a lado
     lengthBox_.setBounds(R(604, 112, 76, 24));
     matrix_.setBounds(R(30, 142, 654, 190));
     presetList_.setBounds(R(712, 140, 220, 190));
@@ -515,27 +519,8 @@ void ShutterEditor::paint(juce::Graphics& g) {
     };
     const auto prm = proc_.currentParams();
 
-    // ---- cabecalho: logo
-    {
-        juce::Path logo;
-        const auto lr = rf(24, 13, 30, 30);
-        logo.startNewSubPath(lr.getX(), lr.getBottom());
-        logo.lineTo(lr.getCentreX(), lr.getY());
-        logo.lineTo(lr.getRight(), lr.getBottom());
-        logo.closeSubPath();
-        g.setColour(kNeon);
-        g.strokePath(logo, juce::PathStrokeType(2.6f * s));
-        juce::Path inner;
-        inner.startNewSubPath(lr.getCentreX() - 6 * s, lr.getBottom() - 4 * s);
-        inner.lineTo(lr.getCentreX(), lr.getY() + 11 * s);
-        inner.lineTo(lr.getCentreX() + 6 * s, lr.getBottom() - 4 * s);
-        g.strokePath(inner, juce::PathStrokeType(2.0f * s));
-        text("E P I N O X", rf(64, 13, 120, 30), 16, kText, false, juce::Justification::centredLeft);
-        g.setColour(kEdgeHi);
-        g.fillRect(rf(186, 15, 1.2f, 26));
-        text("S H U T T E R", rf(202, 10, 210, 36), 26, kText, false, juce::Justification::centredLeft);
-        text("F X", rf(366, 10, 60, 36), 26, kNeon, true, juce::Justification::centredLeft);
-    }
+    // ---- cabecalho: logo EPINOX + nome do plugin (marca compartilhada, EpinoxBrand.h)
+    epinox::brand::drawHeader(g, logo_, rf(12, 2, 186, 58), "SHUTTER", "FX", s);
     g.setColour(kPanel2);
     g.fillRoundedRectangle(rf(556, 12, 250, 34), 6.0f * s);
     g.setColour(kEdge);
