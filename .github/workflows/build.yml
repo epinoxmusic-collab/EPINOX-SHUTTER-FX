@@ -17,6 +17,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Versao (para o nome dos downloads)
+        shell: bash
+        run: echo "VER=$(sed -n 's/^project([A-Za-z_]* VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)" >> "$GITHUB_ENV"
       - name: Configurar (baixa o JUCE e aplica a janela por software)
         run: cmake -S . -B build
       - name: Compilar (nucleo, testes, VST3, validacao)
@@ -48,18 +51,21 @@ jobs:
           ./pluginval-bin/pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 "$V3"
       - uses: actions/upload-artifact@v4
         with:
-          name: EPINOX-SHUTTER-FX-Windows
+          name: EPINOX-SHUTTER-FX-v${{ env.VER }}-Windows
           path: installer-out/*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: EPINOX-SHUTTER-FX-UI-Windows
+          name: EPINOX-SHUTTER-FX-v${{ env.VER }}-Windows-imagens-interface
           path: ui-snapshots
 
   macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Versao (para o nome dos downloads)
+        shell: bash
+        run: echo "VER=$(sed -n 's/^project([A-Za-z_]* VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)" >> "$GITHUB_ENV"
       - name: Configurar (universal arm64 + x86_64)
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Compilar (nucleo, testes, VST3, AU, validacao)
@@ -102,14 +108,14 @@ jobs:
           ./pluginval-bin/pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 120000 "$V3"
       - uses: actions/upload-artifact@v4
         with:
-          name: EPINOX-SHUTTER-FX-Mac
+          name: EPINOX-SHUTTER-FX-v${{ env.VER }}-Mac
           path: |
             installer-out/*.pkg
             installer-out/*.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: EPINOX-SHUTTER-FX-UI-Mac
+          name: EPINOX-SHUTTER-FX-v${{ env.VER }}-Mac-imagens-interface
           path: ui-snapshots
 
   # Tag vX.Y.Z => cria a Release no GitHub com os instaladores dos dois sistemas (pagina fixa para baixar).
