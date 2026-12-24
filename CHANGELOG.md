@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-24
+Pacote techno: 30 presets novos (total 90). Som do núcleo, parâmetros e os 60 presets anteriores iguais à 1.0.1. Build e instalador para Windows e Mac.
+- 30 presets "Techno - ..." em 9 estilos: Melodic (4), Progressive (2), Peak Time (4), Hard (4), Hypnotic (4), Minimal (3), Dub (3), Industrial (3), Acid (3). Usam os 4 modos (Gate, Stutter, Rhythm, Sequencer), polirritmia (7 sobre 4, 13 passos), swing, chance, ratchet e trigger por áudio (Hard Kick Duck).
+- Gerados por `tools/gen_presets.py`. Os 10 da v0.1 continuam os primeiros e iguais.
+- Testes: núcleo 9.540 verificações e `ShutterPluginCheck` 7.769 no Linux, 0 falhas (todos os 90 presets carregados no plugin e comparados com o núcleo).
+- Não testado: no Ableton e num Mac real.
+
 ## 1.0.1 — 2026-12-24
 Marca nova no cabeçalho. Som, presets e parâmetros iguais à 1.0.0. Build e instalador para Windows e Mac.
 - Logo **EPINOX** (arco verde + letras, imagem com transparência embutida no plugin) e, ao lado, **SHUTTER FX** desenhado com letras finas e geométricas no mesmo estilo do logo, com a mesma largura, a mesma altura e a mesma base do EPINOX (FX em verde).

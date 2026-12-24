@@ -110,9 +110,50 @@ presets = [
     P("Euclid 3-8 Poly", "Polirritmia", mode="Sequencer", rate="1/8", length=8, level=euclid(3, 8), gate=[.7]*8, repeat=[1,1,1,1,1,1,2,1]),
     P("Long Gate Seq", "Progressive House", mode="Sequencer", rate="1/8", shape="SoftSquare", smooth=10, level=[1,1,0,1,1,0,1,1,0,1,1,0,1,1,1,0], gate=[.9]*16),
     P("Audio Retrigger Seq", "Trigger Audio", mode="Sequencer", length=4, trigger="Audio", sens=45, smooth=4, level=[1,.6,.8,.5], repeat=[1,2,1,3], gate=[.5]*4),
+    # ---- TECHNO PACK (v1.1.0): 30 presets de techno - Melodic, Peak Time, Hard, Hypnotic, Minimal, Dub, Industrial, Acid
+    # Melodic / Progressive
+    P("MT Afterglow Gate", "Techno - Melodic", shape="Bell", amount=85, smooth=22, level=[1,.55,.8,0,1,.6,.85,0,1,.55,.8,0,1,.7,.9,.4]),
+    P("MT Arp Breather", "Techno - Melodic", mode="Sequencer", shape="Bell", smooth=12, level=[1,.6,.9,.5,1,.7,.8,.5,1,.6,.9,.5,1,.8,1,.6], gate=[.75,.5,.7,.4]*4),
+    P("MT Lead Pulse", "Techno - Melodic", rate="1/8", shape="SoftSquare", amount=80, smooth=14, length=8, level=[1,.7,1,.5,1,.8,.6,.9]),
+    P("MT Swell Rider", "Techno - Melodic", mode="Rhythm", rate="1/4", shape="Swell", amount=75, smooth=28, length=8, level=[.4,.7,1,.6,.5,.8,1,.7]),
+    P("Prog Triplet Drift", "Techno - Progressive", rate="1/8T", shape="Bell", amount=80, smooth=16, length=12, level=[1,.5,.8,1,.5,.7,1,.5,.8,1,.6,.9]),
+    P("Prog Rolling Gate", "Techno - Progressive", shape="RampDown", amount=80, smooth=12, swing=20, level=[1,.6,.8,.6,1,.6,.8,.7,1,.6,.8,.6,1,.7,.9,.8]),
+    # Peak Time / Hard
+    P("PT Main Room Chop", "Techno - Peak Time", smooth=4, level=[1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1]),
+    P("PT Rave Stab Gate", "Techno - Peak Time", shape="ExpDecay", smooth=3, level=[1,0,0,1,0,0,1,0,1,0,0,1,0,1,0,0]),
+    P("PT Offbeat Pressure", "Techno - Peak Time", rate="1/8", smooth=4, length=8, level=[0,1,0,1,0,1,0,1]),
+    P("PT Snare Roll Up", "Techno - Peak Time", mode="Stutter", level=[0]*8+[1,1,1,1,1,1,1,1], repeat=[1]*8+[2,2,2,2,4,4,8,8]),
+    P("Hard Hammer 32", "Techno - Hard", rate="1/32", smooth=2, length=32,
+      level=[1,1,0,1,1,0,1,0, 1,1,0,1,1,1,0,1, 1,1,0,1,1,0,1,0, 1,1,1,1,0,1,1,1]),
+    P("Hard Ratchet Assault", "Techno - Hard", mode="Sequencer", smooth=2, level=[1,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1],
+      repeat=[1,2,1,1,3,1,1,4,1,2,1,1,3,2,4,8], gate=[.6]*16),
+    P("Hard Schranz Gate", "Techno - Hard", smooth=1, level=[1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,1], gate=[.5]*16),
+    P("Hard Kick Duck", "Techno - Hard", rate="1/4", shape="RampUp", amount=100, smooth=4, length=1, trigger="Audio", sens=40, level=[1]),
+    # Hypnotic / Minimal / Dub
+    P("Hyp Loop 7 over 4", "Techno - Hypnotic", smooth=6, length=7, level=[1,0,.7,1,0,.8,0]),
+    P("Hyp Tunnel Pulse", "Techno - Hypnotic", mode="Rhythm", shape="Triangle", amount=70, smooth=20, length=12, level=[1,.5,.7,.4,.9,.5,.7,.4,1,.5,.6,.3]),
+    P("Hyp Ghost Steps", "Techno - Hypnotic", mode="Sequencer", smooth=5, level=euclid(5, 13) + [0,0,0], gate=[.4]*16,
+      chance=[1,.8,.9,.7,1,.8,.9,.7,1,.8,.9,.7,1,1,1,1]),
+    P("Hyp Mantra 3-8", "Techno - Hypnotic", mode="Sequencer", rate="1/8", length=8, smooth=6, level=euclid(3, 8), gate=[.8]*8),
+    P("Min Tick Gate", "Techno - Minimal", shape="ExpDecay", smooth=2, level=[1,0,0,.6,0,0,.8,0,0,.5,0,0,1,0,.4,0], gate=[.2]*16),
+    P("Min Skippy Chance", "Techno - Minimal", smooth=4, level=[1,0,1,.6,1,0,1,.6,1,0,1,.6,1,0,1,.6], chance=[1,1,.55,.7]*4),
+    P("Min Click Glitch", "Techno - Minimal", mode="Stutter", rate="1/32", level=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,1,1], repeat=[2,1,1,1,1,3,1,1,1,1,2,1,1,1,4,2]),
+    P("Dub Chord Echo Gate", "Techno - Dub", rate="1/8", shape="ExpDecay", amount=90, smooth=24, mix=80, level=[1,0,0,.6,0,0,.8,0,0,.5,0,0,1,0,0,.4]),
+    P("Dub Deep Sway", "Techno - Dub", mode="Rhythm", rate="1/4", shape="Bell", amount=60, smooth=35, mix=85, length=8, level=[1,.6,.9,.5,1,.7,.8,.4]),
+    P("Dub Chain Pump", "Techno - Dub", rate="1/4", shape="RampUp", amount=70, smooth=16, mix=90, length=4, level=[1,.8,1,.8]),
+    # Industrial / Acid
+    P("Ind Factory Cut", "Techno - Industrial", smooth=1, length=12, level=[1,1,0,1,0,1,1,0,1,0,1,1]),
+    P("Ind Metal Stutter", "Techno - Industrial", mode="Stutter", rate="1/16", level=[1,0,1,0,0,1,0,1,1,0,0,1,0,1,1,1],
+      repeat=[3,1,2,1,1,4,1,2,6,1,1,3,1,2,4,8], chance=[1,1,.8,1,1,.8,1,1,.8,1,1,.8,1,1,.8,1]),
+    P("Ind Broken Machine", "Techno - Industrial", mode="Sequencer", smooth=2, level=[1,0,1,1,0,0,1,1,0,1,0,1,1,0,1,1],
+      repeat=[1,1,2,1,1,1,3,1,1,2,1,1,4,1,2,1], gate=[.3,1,.5,.8,1,1,.4,.6,1,.3,1,.7,.5,1,.4,.9]),
+    P("Acid 303 Gate", "Techno - Acid", smooth=5, level=[1,.6,0,1,.7,0,1,1,.6,0,1,.8,0,1,.7,1], gate=[.7,.4,1,.9,.5,1,.6,.9,.4,1,.8,.5,1,.7,.4,.9]),
+    P("Acid Squelch Seq", "Techno - Acid", mode="Sequencer", shape="ExpDecay", smooth=4, level=[1,1,0,1,1,0,1,1,1,0,1,1,0,1,1,1],
+      repeat=[1,1,1,2,1,1,1,2,1,1,1,2,1,1,3,1], gate=[.5,.8,1,.4,.6,1,.5,.8,.4,1,.6,.5,1,.8,.4,.6]),
+    P("Acid Swing Chop", "Techno - Acid", smooth=4, swing=45, level=[1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1]),
 ]
 
-assert len(presets) == 60, len(presets)
+assert len(presets) == 90, len(presets)
 names = [p["name"] for p in presets]
 assert len(set(names)) == len(names), "nomes repetidos"
 

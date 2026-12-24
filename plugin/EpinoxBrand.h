@@ -97,8 +97,11 @@ inline void drawThinTitle(juce::Graphics& g, const juce::String& word1, const ju
                           juce::Colour main, juce::Colour accent) {
     const int n = word1.length() + word2.length();
     if (n <= 0) return;
-    const int slots = n - (word2.isEmpty() ? 1 : 2) + (word2.isEmpty() ? 0 : 3);  // espacos entre letras; entre palavras = 3x
-    const float gw = 0.54f * h;                                                   // largura de cada letra
+    const int slots = word2.isEmpty() ? n - 1 : n - 2 + 3;  // espacos entre letras; entre palavras conta 3x
+    float gw = 0.54f * h;  // largura de cada letra
+    // nomes curtos (ex.: MIDI): alarga as letras para o espaco entre elas nao passar de 1,5x a letra (max. 0,85 h)
+    if (slots > 0 && (width - static_cast<float>(n) * gw) / static_cast<float>(slots) > 1.5f * gw)
+        gw = std::min(0.85f * h, width / (static_cast<float>(n) + 1.5f * static_cast<float>(slots)));
     const float gap = slots > 0 ? (width - static_cast<float>(n) * gw) / static_cast<float>(slots) : 0.0f;
     const float thick = std::max(1.0f, 0.065f * h);
     float cx = x;
@@ -125,7 +128,7 @@ inline void drawThinTitle(juce::Graphics& g, const juce::String& word1, const ju
 // Cabecalho da marca: logo EPINOX em `logoArea` + divisor + nome do plugin ao lado, mesma largura e mesma base.
 // Na imagem do logo as letras EPINOX vao de 1% a 98,9% da largura e de 57,3% a 94,3% da altura.
 inline void drawHeader(juce::Graphics& g, const juce::Image& logo, juce::Rectangle<float> logoArea, const juce::String& word1,
-                       const juce::String& word2, float scale) {
+                       const juce::String& word2, float scale, bool word1Accent = false) {
     if (logo.isValid()) {
         g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
         g.drawImage(logo, logoArea, juce::RectanglePlacement::stretchToFit);
@@ -135,7 +138,8 @@ inline void drawHeader(juce::Graphics& g, const juce::Image& logo, juce::Rectang
     const float lettersW = logoArea.getWidth() * (0.989f - 0.01f);
     g.setColour(kEdgeHi);
     g.fillRect(juce::Rectangle<float>(logoArea.getRight() + 9.0f * scale, top, 1.0f, capH));
-    drawThinTitle(g, word1, word2, logoArea.getRight() + 22.0f * scale, top, lettersW, capH, juce::Colour(0xfff1f4f2), kNeon);
+    drawThinTitle(g, word1, word2, logoArea.getRight() + 22.0f * scale, top, lettersW, capH,
+                  word1Accent ? kNeon : juce::Colour(0xfff1f4f2), kNeon);
 }
 
 // Proporcao da imagem do logo (largura / altura) - para calcular a area do logo.

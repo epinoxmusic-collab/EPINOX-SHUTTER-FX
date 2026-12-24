@@ -407,7 +407,7 @@
             EXPECT(fin, std::string("preset finito: ") + fp.name);
             EXPECT(maxAbsDiff(o, in) > 0.05, std::string("preset muda o som de forma audivel: ") + fp.name);
         }
-        EXPECT(names.size() == static_cast<std::size_t>(kNumFactoryPresets) && kNumFactoryPresets == 60, "60 presets com nomes unicos");
+        EXPECT(names.size() == static_cast<std::size_t>(kNumFactoryPresets) && kNumFactoryPresets == 90, "90 presets com nomes unicos");
         for (int m = 0; m < kNumModes; ++m) EXPECT(perMode[m] >= 10, std::string("pelo menos 10 presets no modo ") + kModeNames[static_cast<std::size_t>(m)]);
         const char* expected[] = {"Techno Shutter", "Melodic Gate", "Rhythmic Flow", "Space Cut", "Minimal Pulse",
                                   "Progressive Motion", "Dark Groove", "Industrial Sequence", "Broken Rhythm", "Deep Stutter"};
