@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 — 2026-12-25
+Versão grande: multibanda, filtro/pan/pitch/reverso/forma por passo, eco com feedback, evolve, cadeia, performance por MIDI,
+forma de onda e MIDI do padrão. Com tudo da v1.2 no padrão, o som é o mesmo da v1.1 (o GATE continua bit a bit igual à v0.1).
+Projetos e presets antigos abrem iguais. Build e instalador para Windows e Mac.
+- **BANDA (multibanda):** o efeito age em tudo ou só em graves, médios ou agudos (crossover Linkwitz-Riley de 4ª ordem; divisões ajustáveis 40 Hz-1 kHz e 800 Hz-12 kHz). O resto passa direto. Com BANDA diferente de "Tudo", o som passa pelo crossover (mesmo volume em todas as frequências, com a fase de um crossover).
+- **Faixas novas por passo:** FILTRO (passa-baixa ressonante 40 Hz-20 kHz, com RESO), PAN (balanço estéreo), FORMA (forma do volume só daquele passo); no STUTTER, PITCH (a última repetição desce até -24 semitons; tape stop) e REVERSO (repetições ao contrário).
+- **ECO sincronizado** depois do corte: ECO RATE (1/32 a 1/2, com pontuado e tercina), FEEDBACK (0-95%) e ECO MIX. Os passos fechados ficam com o rastro do eco.
+- **EVOLVE:** a cada 2, 4, 8 ou 16 compassos alguns passos mudam (liga/desliga e nível) a partir do padrão original, com sorteio fixo (o render sai sempre igual).
+- **CADEIA:** até 8 compassos, um padrão A-D em cada; o botão do padrão que está tocando fica marcado.
+- **Performance por MIDI:** C5-D#5 trocam o padrão ao vivo; segurar C6-F6 faz stutter (1/4, 1/8, 1/16, 1/32, 1/8T, 1/16T) só enquanto a tecla estiver apertada. Clicar num padrão (ou automatizar PATTERN) solta a nota de padrão. As notas reservadas não reiniciam o padrão no TRIGGER MIDI (o kick no C1 continua funcionando).
+- **Forma de onda ao vivo** atrás dos passos: entrada (verde escuro) e saída (clara), 8 pontos por passo.
+- **MIDI do padrão:** arrastar o botão MIDI para o Ableton cria um clipe com uma volta do padrão (nota C3, velocity = nível; SEQUENCER e STUTTER viram pulsos). Clicar salva o `.mid`.
+- Interface: páginas SOM / BANDA / ECO / MOVIMENTO; só aparecem as faixas que o modo usa.
+- 22 presets novos que usam os recursos (Multibanda, Filtro, Pan, Tape Stop, Eco, Forma, Evolve, Cadeia): total 112. Os 90 anteriores não mudaram.
+- 10 parâmetros automatizáveis novos (total 21); presets do usuário no formato 3 (os antigos continuam abrindo).
+- Testes: núcleo 11.312 verificações e `ShutterPluginCheck` 34.688 no Linux, 0 falhas (inclui plugin = núcleo com tudo ligado, em blocos de 1 a 512 amostras).
+- Não testado: no Ableton e num Mac real (em especial o arrastar do MIDI e as notas de performance, que dependem do DAW).
+
 ## 1.1.0 — 2026-12-24
 Pacote techno: 30 presets novos (total 90). Som do núcleo, parâmetros e os 60 presets anteriores iguais à 1.0.1. Build e instalador para Windows e Mac.
 - 30 presets "Techno - ..." em 9 estilos: Melodic (4), Progressive (2), Peak Time (4), Hard (4), Hypnotic (4), Minimal (3), Dub (3), Industrial (3), Acid (3). Usam os 4 modos (Gate, Stutter, Rhythm, Sequencer), polirritmia (7 sobre 4, 13 passos), swing, chance, ratchet e trigger por áudio (Hard Kick Duck).

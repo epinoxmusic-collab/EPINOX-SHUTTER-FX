@@ -80,8 +80,10 @@ static float compareWithCore(ShutterProcessor& p, double sr, int block, double s
             rr[static_cast<std::size_t>(i)] = r;
         }
         core::Transport t{host.playing, true, host.ppq, true, host.bpm};
+        std::array<core::Pattern, ShutterProcessor::kBanks> pats;
+        const auto banks = p.banksForAudio(pats);  // os 4 padroes, o selecionado e a CADEIA
         p.processBlock(buf, midi);
-        ref.process(rl.data(), rr.data(), block, p.getPattern(), p.currentParams(), t);
+        ref.process(rl.data(), rr.data(), block, banks, p.currentParams(), t, nullptr, nullptr, nullptr, 0);
         for (int i = 0; i < block; ++i) {
             maxDiff = std::max(maxDiff, std::abs(buf.getSample(0, i) - rl[static_cast<std::size_t>(i)]));
             maxDiff = std::max(maxDiff, std::abs(buf.getSample(1, i) - rr[static_cast<std::size_t>(i)]));
@@ -103,11 +105,28 @@ static int snapshots(const juce::File& dir) {
     p.prepareToPlay(48000.0, 512);
     juce::AudioBuffer<float> buf(2, 512);
     juce::MidiBuffer midi;
-    for (int b = 0; b < 30; ++b) { p.processBlock(buf, midi); host.ppq += 512 * 128.0 / 60.0 / 48000.0; }
+    std::mt19937 rng(5);
+    std::uniform_real_distribution<float> u(-1.0f, 1.0f);
+    long t = 0;
+    auto feed = [&](int blocks) {  // musica de teste: kick a cada batida + chimbal, para a forma de onda aparecer
+        for (int b = 0; b < blocks; ++b) {
+            for (int i = 0; i < 512; ++i, ++t) {
+                const double beat = std::fmod(static_cast<double>(t) * 128.0 / 60.0 / 48000.0, 1.0);
+                const float kick = static_cast<float>(0.8 * std::exp(-beat * 9.0) * std::sin(2.0 * 3.14159265 * 55.0 * beat * 0.469));
+                const float hat = 0.25f * u(rng) * static_cast<float>(std::exp(-std::fmod(beat * 2.0, 1.0) * 12.0));
+                buf.setSample(0, i, kick + hat);
+                buf.setSample(1, i, kick + hat * 0.8f);
+            }
+            p.processBlock(buf, midi);
+            host.ppq += 512 * 128.0 / 60.0 / 48000.0;
+        }
+    };
+    feed(400);
     std::unique_ptr<juce::AudioProcessorEditor> base(p.createEditor());
     auto* ed = dynamic_cast<ShutterEditor*>(base.get());
     pump(200);
     auto save = [&](const juce::String& name) {
+        feed(200);
         ed->syncNow();
         pump(60);
         const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
@@ -132,6 +151,26 @@ static int snapshots(const juce::File& dir) {
     save("stutter");
     ed->choosePresetRow(findPreset("Kick Ducker"));
     save("trigger-audio");
+    // v1.2
+    ed->choosePresetRow(findPreset("Acid Filter Steps"));
+    ed->clickLane(static_cast<int>(Lane::Filter));
+    ed->clickPage(static_cast<int>(Page::Band));
+    save("filtro-banda");
+    ed->choosePresetRow(findPreset("Pan Ping Gate"));
+    ed->clickLane(static_cast<int>(Lane::Pan));
+    ed->clickPage(static_cast<int>(Page::Echo));
+    save("pan-eco");
+    ed->choosePresetRow(findPreset("Pitch Dive Glitch"));
+    ed->clickLane(static_cast<int>(Lane::Pitch));
+    save("stutter-pitch");
+    ed->clickLane(static_cast<int>(Lane::Reverse));
+    save("stutter-reverso");
+    ed->choosePresetRow(findPreset("Shape Shifter"));
+    ed->clickLane(static_cast<int>(Lane::Shape));
+    save("forma");
+    ed->choosePresetRow(findPreset("Chain A-B Break"));
+    ed->clickPage(static_cast<int>(Page::Motion));
+    save("cadeia");
     p.setPlayHead(nullptr);
     std::printf("capturas em %s\n", dir.getFullPathName().toRawUTF8());
     return 0;
@@ -145,7 +184,7 @@ int main(int argc, char** argv) {
     {
         ShutterProcessor p;
         EXPECT(p.getName() == "EPINOX SHUTTER FX", "nome");
-        EXPECT(p.getParameters().size() == 11, "11 parametros automatizaveis: " + juce::String(p.getParameters().size()));
+        EXPECT(p.getParameters().size() == 21, "21 parametros automatizaveis: " + juce::String(p.getParameters().size()));
         EXPECT(p.acceptsMidi() && !p.producesMidi(), "aceita MIDI (trigger), nao gera");
         EXPECT(p.getBusCount(true) == 2 && !p.getBus(true, 1)->isEnabled(), "sidechain existe e comeca desligado");
         const auto pr = p.currentParams();
@@ -583,6 +622,236 @@ int main(int argc, char** argv) {
         }
         EXPECT(lastA > 0.9f && lastB < 1e-3f, "padrao A toca, padrao B (vazio) silencia: " + juce::String(lastA) + " / " + juce::String(lastB));
         p.setPlayHead(nullptr);
+    }
+
+
+    // ---------------- 14. v1.2: faixas novas, banda, eco, evolve, cadeia, notas MIDI, MIDI do padrao, paginas
+    {
+        // valores padrao neutros (projeto/preset antigo soa igual)
+        ShutterProcessor p;
+        const auto pr = p.currentParams();
+        EXPECT(pr.band == core::Band::Full && pr.echoMix == 0.0f && pr.evolve == 0.0f && p.apvts.getRawParameterValue(pid::chain)->load() < 0.5f,
+               "recursos da v1.2 desligados por padrao");
+        const auto st0 = p.getStep(0);
+        EXPECT(st0.cutoff == 1.0f && st0.pan == 0.0f && st0.pitch == 0.0f && !st0.reverse && st0.shape == -1, "faixas novas neutras por padrao");
+
+        // estado: salva e restaura faixas novas, cadeia e parametros novos
+        ShutterProcessor a;
+        core::Step s;
+        s.on = true;
+        s.level = 0.7f;
+        s.cutoff = 0.42f;
+        s.pan = -0.6f;
+        s.pitch = -7.0f;
+        s.reverse = true;
+        s.shape = 4;
+        a.setStep(2, 9, s);
+        a.setChain(6, {0, 1, 1, 3, 2, 0, 0, 0});
+        setPlain(a, pid::band, 2.0f);
+        setPlain(a, pid::xlow, 220.0f);
+        setPlain(a, pid::xhigh, 4100.0f);
+        setPlain(a, pid::reso, 66.0f);
+        setPlain(a, pid::evolve, 35.0f);
+        setPlain(a, pid::evolveBars, 1.0f);
+        setPlain(a, pid::chain, 1.0f);
+        setPlain(a, pid::echoRate, 7.0f);
+        setPlain(a, pid::echoFb, 72.0f);
+        setPlain(a, pid::echoMix, 40.0f);
+        juce::MemoryBlock mb;
+        a.getStateInformation(mb);
+        ShutterProcessor b;
+        b.setStateInformation(mb.getData(), static_cast<int>(mb.getSize()));
+        const auto sb = b.getStep(2, 9);
+        EXPECT(std::abs(sb.cutoff - 0.42f) < 1e-5f && std::abs(sb.pan + 0.6f) < 1e-5f && sb.pitch == -7.0f && sb.reverse && sb.shape == 4, "faixas novas restauradas do projeto");
+        EXPECT(b.chainLength() == 6 && b.chainSlot(3) == 3 && b.chainSlot(4) == 2, "cadeia restaurada do projeto");
+        const auto pb = b.currentParams();
+        EXPECT(pb.band == core::Band::Mid && std::abs(pb.xLow - 220.0f) < 0.6f && std::abs(pb.xHigh - 4100.0f) < 0.6f && std::abs(pb.reso - 0.66f) < 1e-3f &&
+                   std::abs(pb.evolve - 0.35f) < 1e-3f && pb.evolveBars == 1 && pb.echoRate == 7 && std::abs(pb.echoFeedback - 0.72f) < 1e-3f &&
+                   std::abs(pb.echoMix - 0.4f) < 1e-3f && b.apvts.getRawParameterValue(pid::chain)->load() > 0.5f,
+               "parametros da v1.2 restaurados");
+        EXPECT(compareWithCore(b, 48000.0, 512, 1.0, true, 99) == 0.0f, "v1.2: plugin == nucleo com tudo ligado (banda, eco, evolve, cadeia)");
+        EXPECT(compareWithCore(b, 44100.0, 1, 0.1, true, 98) == 0.0f, "v1.2: plugin == nucleo, blocos de 1 amostra");
+
+        // projeto da v1.1 (sem as propriedades novas): faixas neutras
+        {
+            juce::MemoryBlock old;
+            ShutterProcessor c;
+            c.getStateInformation(old);
+            auto xml = juce::AudioProcessor::getXmlFromBinary(old.getData(), static_cast<int>(old.getSize()));
+            for (auto* pe : xml->getChildWithTagNameIterator("PATTERN"))
+                for (int i = 0; i < core::kMaxSteps; ++i)
+                    for (const char* k : {"ct", "pn", "pt", "rv", "sh"}) pe->removeAttribute(juce::String(k) + juce::String(i));
+            if (auto* ch = xml->getChildByName("CHAIN")) xml->removeChildElement(ch, true);
+            juce::MemoryBlock mb2;
+            juce::AudioProcessor::copyXmlToBinary(*xml, mb2);
+            ShutterProcessor d;
+            d.setStep(0, 0, s);  // sujo antes de carregar
+            d.setStateInformation(mb2.getData(), static_cast<int>(mb2.getSize()));
+            const auto x = d.getStep(0, 0);
+            EXPECT(x.cutoff == 1.0f && x.pan == 0.0f && x.pitch == 0.0f && !x.reverse && x.shape == -1 && d.chainLength() == 4, "projeto da v1.1 abre com as faixas novas neutras");
+        }
+
+        // presets da v1.2 aplicam os recursos e soam como o nucleo
+        int checked = 0;
+        for (int k = 90; k < core::kNumFactoryPresets; ++k) {
+            ShutterProcessor q;
+            q.applyFactoryPreset(k);
+            const auto& fp = core::kFactoryPresets[static_cast<std::size_t>(k)];
+            const auto qp = q.currentParams();
+            EXPECT(qp.band == fp.band && std::abs(qp.echoMix * 100.0f - fp.echoMix) < 0.06f && std::abs(qp.evolve * 100.0f - fp.evolve) < 0.06f &&
+                       (q.apvts.getRawParameterValue(pid::chain)->load() > 0.5f) == fp.chainOn && q.chainLength() == fp.chainLen,
+                   juce::String("preset da v1.2 aplica tudo: ") + fp.name);
+            for (int i = 0; i < core::kMaxSteps; ++i) {
+                const auto st = q.getStep(1, i);
+                const auto want = core::presetPattern(fp, 1)[static_cast<std::size_t>(i)];
+                EXPECT(st.on == want.on && st.cutoff == want.cutoff && st.pan == want.pan && st.pitch == want.pitch && st.reverse == want.reverse && st.shape == want.shape,
+                       juce::String("passos do preset ") + fp.name);
+            }
+            EXPECT(compareWithCore(q, 48000.0, 512, 0.5, true, static_cast<unsigned>(k)) == 0.0f, juce::String("som do preset ") + fp.name);
+            ++checked;
+        }
+        EXPECT(checked == 22, "22 presets da v1.2");
+
+        // presets do usuario guardam os recursos novos
+        {
+            const auto name = juce::String("zz teste v12 ") + juce::String(juce::Random::getSystemRandom().nextInt(100000));
+            juce::File saved;
+            EXPECT(a.saveUserPreset(name, &saved), "salvar preset de usuario v1.2");
+            ShutterProcessor u;
+            EXPECT(u.loadUserPreset(saved), "carregar preset de usuario v1.2");
+            const auto us = u.getStep(2, 9);
+            const auto up = u.currentParams();
+            EXPECT(std::abs(us.cutoff - 0.42f) < 1e-4f && std::abs(us.pan + 0.6f) < 1e-4f && us.pitch == -7.0f && us.reverse && us.shape == 4 && up.band == core::Band::Mid &&
+                       up.echoRate == 7 && std::abs(up.echoMix - 0.4f) < 1e-3f && u.chainLength() == 6 && u.chainSlot(3) == 3 &&
+                       u.apvts.getRawParameterValue(pid::chain)->load() > 0.5f && up.evolveBars == 1,
+                   "preset de usuario v1.2 completo");
+            saved.deleteFile();
+        }
+
+        // notas MIDI no plugin: C#5 troca para B; mexer no PATTERN solta; C6 segurado = stutter de performance
+        {
+            ShutterProcessor m;
+            m.setPattern(1, [] { core::Pattern x{}; for (auto& st : x) st.on = false; return x; }());
+            m.setPattern(0, [] { core::Pattern x{}; for (auto& st : x) { st.on = true; st.level = 1.0f; } return x; }());
+            FakeHost host;
+            m.setPlayHead(&host);
+            m.prepareToPlay(48000.0, 256);
+            juce::AudioBuffer<float> buf(2, 256);
+            juce::MidiBuffer midi;
+            auto run = [&](int blocks) {
+                float mag = 0.0f;
+                for (int bk = 0; bk < blocks; ++bk) {
+                    for (int c = 0; c < 2; ++c) juce::FloatVectorOperations::fill(buf.getWritePointer(c), 0.5f, 256);
+                    m.processBlock(buf, midi);
+                    midi.clear();
+                    mag = buf.getMagnitude(0, 0, 256);
+                    host.ppq += 256 * host.bpm / 60.0 / 48000.0;
+                }
+                return mag;
+            };
+            EXPECT(run(20) > 0.49f, "padrao A tocando");
+            midi.addEvent(juce::MidiMessage::noteOn(1, core::kBankNoteFirst + 1, 1.0f), 10);
+            EXPECT(run(20) < 1e-3f && m.playingBank() == 1, "nota C#5 troca para o padrao B");
+            setPlain(m, pid::bank, 2.0f);
+            run(1);
+            setPlain(m, pid::bank, 0.0f);
+            EXPECT(run(20) > 0.49f && m.playingBank() == 0, "automacao do PATTERN solta a nota");
+            midi.addEvent(juce::MidiMessage::noteOn(1, core::kBankNoteFirst + 1, 1.0f), 0);
+            EXPECT(run(4) < 1e-3f && m.playingBank() == 1, "nota C#5 de novo");
+            m.releaseBankNote();  // clique no botao do padrao que ja estava selecionado
+            EXPECT(run(20) > 0.49f && m.playingBank() == 0, "clicar no padrao solta a nota");
+            midi.addEvent(juce::MidiMessage::noteOn(1, core::kHoldNoteFirst + 2, 1.0f), 0);
+            run(1);
+            EXPECT(m.holdNote() == 2, "C6+2 (E6) segurado = stutter 1/16 ao vivo");
+            midi.addEvent(juce::MidiMessage::noteOff(1, core::kHoldNoteFirst + 2), 0);
+            run(2);
+            EXPECT(m.holdNote() == -1, "soltou a tecla: sem stutter");
+            m.setPlayHead(nullptr);
+        }
+
+        // MIDI do padrao
+        {
+            ShutterProcessor m;
+            core::Pattern x{};
+            for (int i = 0; i < core::kMaxSteps; ++i) { x[static_cast<std::size_t>(i)].on = i % 4 == 0; x[static_cast<std::size_t>(i)].level = 0.5f; }
+            m.setPattern(0, x);
+            auto seq = m.patternMidi(0);
+            int ons = 0;
+            for (int i = 0; i < seq.getNumEvents(); ++i)
+                if (seq.getEventPointer(i)->message.isNoteOn()) {
+                    ++ons;
+                    EXPECT(seq.getEventPointer(i)->message.getVelocity() == 64 && seq.getEventPointer(i)->message.getNoteNumber() == 60, "nota C3, velocity do nivel");
+                }
+            EXPECT(ons == 4, "GATE: uma nota por passo ligado (16 passos, 4 ligados): " + juce::String(ons));
+            EXPECT(std::abs(seq.getEventTime(0) - 0.0) < 1e-6 && seq.getEventTime(seq.getNumEvents() - 1) <= 4.0 * 960.0, "1 volta (1 compasso) em 960 ticks por batida");
+            setPlain(m, pid::mode, 3.0f);
+            x[0].repeat = 3;
+            m.setPattern(0, x);
+            seq = m.patternMidi(0);
+            ons = 0;
+            for (int i = 0; i < seq.getNumEvents(); ++i) ons += seq.getEventPointer(i)->message.isNoteOn();
+            EXPECT(ons == 6, "SEQUENCER: uma nota por pulso (3 + 1 + 1 + 1): " + juce::String(ons));
+            const auto f = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("shutter-check.mid");
+            const auto w = m.writePatternMidi(0, f);
+            juce::MidiFile mf;
+            juce::FileInputStream in(f);
+            EXPECT(w.existsAsFile() && mf.readFrom(in) && mf.getNumTracks() == 1 && mf.getTimeFormat() == 960, "arquivo .mid valido");
+            f.deleteFile();
+        }
+
+        // interface: paginas, faixas por modo, cadeia, nada sobreposto em nenhuma pagina
+        {
+            ShutterProcessor e;
+            std::unique_ptr<juce::AudioProcessorEditor> base(e.createEditor());
+            auto* ed = dynamic_cast<ShutterEditor*>(base.get());
+            EXPECT(ed != nullptr, "editor");
+            if (ed != nullptr) {
+                const int lanesPerMode[] = {5, 7, 5, 7};
+                for (int md = 0; md < 4; ++md) {
+                    ed->clickMode(md);
+                    int vis = 0;
+                    for (int l = 0; l < kNumLanes; ++l) vis += ed->laneVisible(l);
+                    EXPECT(vis == lanesPerMode[md], "faixas do modo " + juce::String(md) + ": " + juce::String(vis));
+                    for (int pg = 0; pg < kNumPages; ++pg) {
+                        ed->clickPage(pg);
+                        for (int w : {960, 1440}) {
+                            ed->setSize(w, w * ShutterEditor::kBaseH / ShutterEditor::kBaseW);
+                            auto ctrls = ed->controls();
+                            for (int i = 0; i < ctrls.size(); ++i) {
+                                EXPECT(ed->getLocalBounds().contains(ctrls[i]->getBounds()), "fora da janela: pagina " + juce::String(pg) + " controle " + juce::String(i));
+                                for (int j = i + 1; j < ctrls.size(); ++j)
+                                    EXPECT(!ctrls[i]->getBounds().intersects(ctrls[j]->getBounds()),
+                                           "sobreposicao modo " + juce::String(md) + " pagina " + juce::String(pg) + ": " + juce::String(i) + "/" + juce::String(j));
+                            }
+                        }
+                        ed->setSize(960, 540);
+                    }
+                }
+                ed->clickMode(0);
+                ed->clickPage(static_cast<int>(Page::Motion));
+                EXPECT(ed->page() == Page::Motion, "pagina MOVIMENTO");
+                ed->clickChainOn();
+                EXPECT(e.apvts.getRawParameterValue(pid::chain)->load() > 0.5f, "botao liga a CADEIA");
+                const int before = e.chainSlot(2);
+                ed->clickChainSlot(2);
+                EXPECT(e.chainSlot(2) == (before + 1) % 4, "clique no compasso troca o padrao da cadeia");
+                ed->chooseChainLength(7);
+                EXPECT(e.chainLength() == 7, "tamanho da cadeia");
+                ed->clickPage(static_cast<int>(Page::Sound));
+                ed->clickLane(static_cast<int>(Lane::Filter));
+                // arrastar na faixa FILTRO muda o corte do passo
+                auto& mx = ed->matrix();
+                const auto bb = mx.barBounds(3);
+                const juce::Point<float> at(bb.getCentreX(), bb.getY() + bb.getHeight() * 0.7f);
+                mx.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, {}, 1.0f, 0, 0, 0, 0, &mx, &mx, juce::Time::getCurrentTime(), at,
+                                              juce::Time::getCurrentTime(), 1, false));
+                mx.mouseUp(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, {}, 1.0f, 0, 0, 0, 0, &mx, &mx, juce::Time::getCurrentTime(), at,
+                                            juce::Time::getCurrentTime(), 1, false));
+                EXPECT(e.getStep(3).cutoff < 0.5f && e.getStep(3).cutoff > 0.1f, "arrastar na faixa FILTRO: " + juce::String(e.getStep(3).cutoff));
+                auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+                EXPECT(img.isValid(), "desenho com as faixas novas");
+            }
+        }
     }
 
 #if JUCE_WINDOWS

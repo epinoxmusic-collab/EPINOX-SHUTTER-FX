@@ -1,4 +1,5 @@
 // EPINOX SHUTTER FX - testes do nucleo DSP (sem JUCE). Sai com codigo != 0 se algo falhar.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -259,6 +260,7 @@ int main() {
     }
 
 #include "CoreTestsV2.inc"
+#include "CoreTestsV3.inc"
 
     std::printf("%ld verificacoes, %ld falhas\n", g_checks, g_fail);
     return g_fail == 0 ? 0 : 1;

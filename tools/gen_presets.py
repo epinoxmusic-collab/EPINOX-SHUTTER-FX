@@ -6,6 +6,9 @@ RATES = ["1/1","1/2","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]
 SHAPES = ["Square","RampDown","RampUp","Bell","ExpDecay","Triangle","SoftSquare","Swell"]
 MODES = ["Gate","Stutter","Rhythm","Sequencer"]
 TRIG = ["Sync","Audio","Midi"]
+BANDS = ["Full","Low","Mid","High"]
+ECHO_RATES = ["1/32","1/16","1/16D","1/8T","1/8","1/8D","1/4T","1/4","1/4D","1/2"]
+EVOLVE_BARS = [2, 4, 8, 16]
 
 def euclid(k, n):
     # distribuicao euclidiana (Bjorklund) de k pulsos em n passos, comecando no 1o passo
@@ -13,7 +16,10 @@ def euclid(k, n):
     return pat
 
 def P(name, cat, mode="Gate", rate="1/16", shape="Square", amount=100, smooth=12, mix=100, length=16, swing=0,
-      trigger="Sync", sens=50, level=None, gate=None, repeat=None, chance=None):
+      trigger="Sync", sens=50, level=None, gate=None, repeat=None, chance=None,
+      # v1.2 (os padroes deixam o som da v1.1)
+      cutoff=None, pan=None, pitch=None, reverse=None, shapes=None, band="Full", xlow=150, xhigh=2500, reso=30,
+      evolve=0, evolvebars=8, echorate="1/8D", echofb=45, echomix=0, chain=None, alt=None):
     L = length
     def fill(v, default):
         if v is None: v = [default] * L
@@ -22,13 +28,28 @@ def P(name, cat, mode="Gate", rate="1/16", shape="Square", amount=100, smooth=12
         # passos alem do comprimento repetem o padrao (aumentar o LENGTH depois repete o desenho)
         return [v[i % L] for i in range(32)]
     lv = fill(level, 1.0); gt = fill(gate, 1.0); rp = fill(repeat, 1); ch = fill(chance, 1.0)
+    ct = fill(cutoff, 1.0); pn = fill(pan, 0.0); pt = fill(pitch, 0.0); rv = fill(reverse, 0)
+    sh = fill([(-1 if x is None else SHAPES.index(x)) for x in shapes] if shapes else None, -1)
+    al = fill(alt, 0.0) if alt is not None else [0.0] * 32
+    for x in ct: assert 0 <= x <= 1, name
+    for x in pn: assert -1 <= x <= 1, name
+    for x in pt: assert -24 <= x <= 0, name
+    for x in al: assert 0 <= x <= 1, name
+    assert band in BANDS and echorate in ECHO_RATES and evolvebars in EVOLVE_BARS, name
+    assert 0 <= echofb <= 95 and 0 <= echomix <= 100 and 0 <= reso <= 100 and 0 <= evolve <= 100, name
+    chain = chain or "ABCD"
+    assert 1 <= len(chain) <= 8 and all(c in "ABCD" for c in chain), name
     for x in lv: assert 0 <= x <= 1, name
     for x in gt: assert 0.05 <= x <= 1, name
     for x in rp: assert 1 <= x <= 8, name
     for x in ch: assert 0 <= x <= 1, name
     assert sum(1 for x in lv[:L] if x > 0) >= 1, name
     return dict(name=name, cat=cat, mode=mode, rate=RATES.index(rate), shape=shape, amount=amount, smooth=smooth,
-                mix=mix, length=L, swing=swing, trigger=trigger, sens=sens, level=lv, gate=gt, repeat=rp, chance=ch)
+                mix=mix, length=L, swing=swing, trigger=trigger, sens=sens, level=lv, gate=gt, repeat=rp, chance=ch,
+                cutoff=ct, pan=pn, pitch=pt, reverse=rv, shapes=sh, band=band, xlow=xlow, xhigh=xhigh, reso=reso,
+                evolve=evolve, evolvebars=EVOLVE_BARS.index(evolvebars), echorate=ECHO_RATES.index(echorate), echofb=echofb,
+                echomix=echomix, chainon=chain != "ABCD" or alt is not None, chain=[ "ABCD".index(c) for c in chain ],
+                hasalt=alt is not None, alt=al)
 
 presets = [
     # ---- 10 originais da v0.1 (nao mudar: os testes comparam o som com a v0.1)
@@ -151,9 +172,47 @@ presets = [
     P("Acid Squelch Seq", "Techno - Acid", mode="Sequencer", shape="ExpDecay", smooth=4, level=[1,1,0,1,1,0,1,1,1,0,1,1,0,1,1,1],
       repeat=[1,1,1,2,1,1,1,2,1,1,1,2,1,1,3,1], gate=[.5,.8,1,.4,.6,1,.5,.8,.4,1,.6,.5,1,.8,.4,.6]),
     P("Acid Swing Chop", "Techno - Acid", smooth=4, swing=45, level=[1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,1]),
+
+    # ---- v1.2: 22 presets que mostram os recursos novos (multibanda, filtro, pan, tape stop, eco, forma, evolve, cadeia)
+    P("Band Hat Chopper", "Multibanda", band="High", xhigh=4500, smooth=3, level=[1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,0]),
+    P("Band Low Pump", "Multibanda", rate="1/4", shape="RampUp", band="Low", xlow=130, smooth=8, length=4, level=[1,1,1,1]),
+    P("Band Mid Stutter", "Multibanda", mode="Stutter", band="Mid", xlow=250, xhigh=3500, level=[0,0,0,1,0,0,1,0,0,0,0,1,0,1,1,1], repeat=[3]*16),
+    P("Band Highs Sequencer", "Multibanda", mode="Sequencer", band="High", xhigh=3000, smooth=3, level=[1,.7,1,.8]*4,
+      repeat=[1,2,1,3,1,1,2,1,1,2,1,4,1,1,3,2], gate=[.5,.3,.6,.4]*4),
+    P("Acid Filter Steps", "Filtro", smooth=4, reso=75, level=[1,.8,1,.9,1,.8,1,1,1,.8,1,.9,1,.8,1,1],
+      cutoff=[.35,.5,.7,.42,.3,.62,.8,.45,.38,.55,.75,.4,.3,.68,.9,.5]),
+    P("Filter Sweep Bar", "Filtro", mode="Rhythm", shape="Bell", smooth=40, reso=50, level=[1]*16,
+      cutoff=[.25 + .75 * i / 15 for i in range(16)]),
+    P("Resonant Stabs", "Filtro", mode="Sequencer", smooth=3, reso=70, level=[1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1], gate=[.4]*16,
+      cutoff=[.35,.35,.6,.6]*4),
+    P("Dub Filter Echo", "Filtro", rate="1/8", shape="ExpDecay", smooth=12, reso=40, level=[1,0,0,1,0,0,1,0,0,1,0,0,1,0,1,0],
+      cutoff=[.5]*16, echorate="1/8D", echofb=60, echomix=45),
+    P("Pan Ping Gate", "Pan", smooth=6, level=[1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1], pan=[-1,1]*8),
+    P("Pan Spiral 12", "Pan", mode="Rhythm", shape="Triangle", smooth=25, length=12, level=[1,.7,.9,.6,1,.8,.9,.6,1,.7,.9,.8],
+      pan=[math.sin(2 * math.pi * i / 12) for i in range(12)]),
+    P("Wide Ghost Pan", "Pan", mode="Sequencer", smooth=4, level=[1,.6,.8,.5]*4, repeat=[1,2,1,1,3,1,1,2,1,1,2,1,1,3,1,2],
+      gate=[.6,.35,.5,.3]*4, pan=[0,-.8,.6,-.4,.9,-.6,.3,-.9,0,.7,-.5,.8,-.3,.6,-.7,.4]),
+    P("Tape Stop Fill", "Tape Stop", mode="Stutter", rate="1/4", length=4, level=[0,0,0,1], repeat=[4]*4, pitch=[0,0,0,-24]),
+    P("Reverse Roll", "Tape Stop", mode="Stutter", rate="1/8", length=8, level=[0,0,0,1,0,0,1,1], repeat=[2,2,2,2,2,2,3,4],
+      reverse=[0,0,0,1,0,0,1,1]),
+    P("Pitch Dive Glitch", "Tape Stop", mode="Stutter", level=[1,0,0,1,0,1,0,0,1,0,0,1,0,1,1,0], repeat=[3,1,1,4,1,6,1,1,2,1,1,4,1,3,8,1],
+      pitch=[-5,0,0,-12,0,-7,0,0,-3,0,0,-12,0,-5,-19,0], reverse=[0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0]),
+    P("Echo Gate 1/8D", "Eco", smooth=5, level=[1,0,0,1,0,0,1,0,1,0,0,1,0,1,0,0], echorate="1/8D", echofb=55, echomix=50),
+    P("Echo Stutter Tail", "Eco", mode="Stutter", level=[0,0,0,1,0,0,0,0,0,0,0,1,0,0,1,1], repeat=[4]*16, echorate="1/16", echofb=70, echomix=40),
+    P("Echo Ghost Trails", "Eco", mode="Sequencer", smooth=4, level=[1,0,.7,0,1,0,.6,.5,1,0,.7,0,1,.5,0,.6], gate=[.3]*16,
+      echorate="1/4T", echofb=65, echomix=55),
+    P("Shape Shifter", "Forma", smooth=3, level=[1,.8,1,.7]*4,
+      shapes=["Square","ExpDecay","RampUp","Bell","Square","ExpDecay","Swell","Triangle"]*2),
+    P("Evolving Hypnosis", "Evolve", smooth=6, level=[1,0,.8,0,1,0,.7,.6,1,0,.8,0,1,.6,0,.7], evolve=60, evolvebars=4),
+    P("Living Sequence", "Evolve", mode="Sequencer", smooth=4, level=[1,.6,.8,.5]*4, repeat=[1,1,2,1]*4, gate=[.6,.4,.7,.5]*4,
+      evolve=45, evolvebars=8),
+    P("Chain A-B Break", "Cadeia", smooth=5, level=[1,0,1,0,1,0,1,1,1,0,1,0,1,1,0,1], alt=[1,0,0,0,0,0,0,0,1,0,0,0,1,0,1,1],
+      chain="AAAB"),
+    P("Chain Build 8", "Cadeia", mode="Stutter", rate="1/8", length=8, level=[0,0,0,1,0,0,0,1], alt=[1,1,1,1,1,1,1,1],
+      repeat=[2,2,2,2,4,4,8,8], chain="AAABAAAB"),
 ]
 
-assert len(presets) == 90, len(presets)
+assert len(presets) == 112, len(presets)
 names = [p["name"] for p in presets]
 assert len(set(names)) == len(names), "nomes repetidos"
 
@@ -167,7 +226,11 @@ out.append("// level 0 = passo desligado. Os 10 primeiros sao os da v0.1 (mesmo 
 out.append("#pragma once\n\n#include <array>\n#include <cstdint>\n\n#include \"Core.h\"\n\nnamespace epinox::shutter::core {\n")
 out.append("struct FactoryPreset {\n    const char* name;\n    const char* category;\n    Mode mode;\n    int rate;\n    Shape shape;\n"
            "    float amount, smooth, mix;  // %\n    int length;\n    float swing;  // %\n    Trigger trigger;\n    float sens;  // %\n"
-           "    std::array<float, kMaxSteps> level, gate, chance;\n    std::array<std::uint8_t, kMaxSteps> repeat;\n};\n")
+           "    std::array<float, kMaxSteps> level, gate, chance;\n    std::array<std::uint8_t, kMaxSteps> repeat;\n"
+           "    // v1.2\n    std::array<float, kMaxSteps> cutoff, pan, pitch;\n    std::array<std::int8_t, kMaxSteps> reverse, stepShape;  // stepShape -1 = SHAPE geral\n"
+           "    Band band;\n    float xLow, xHigh, reso, evolve;  // Hz, Hz, %, %\n    int evolveBars, echoRate;\n    float echoFeedback, echoMix;  // %\n"
+           "    bool chainOn;\n    int chainLen;\n    std::array<std::int8_t, kMaxChain> chain;\n"
+           "    bool hasAlt;  // padroes B e D com outro desenho (niveis em alt)\n    std::array<float, kMaxSteps> alt;\n};\n")
 out.append("inline constexpr int kNumFactoryPresets = %d;\n" % len(presets))
 out.append("inline constexpr std::array<FactoryPreset, kNumFactoryPresets> kFactoryPresets{{")
 for p in presets:
@@ -177,18 +240,35 @@ for p in presets:
     out.append("     {" + ", ".join(f(x) for x in p["level"]) + "},")
     out.append("     {" + ", ".join(f(x) for x in p["gate"]) + "},")
     out.append("     {" + ", ".join(f(x) for x in p["chance"]) + "},")
-    out.append("     {" + ", ".join(str(int(x)) for x in p["repeat"]) + "}},")
+    out.append("     {" + ", ".join(str(int(x)) for x in p["repeat"]) + "},")
+    out.append("     {" + ", ".join(f(x) for x in p["cutoff"]) + "},")
+    out.append("     {" + ", ".join(f(x) for x in p["pan"]) + "},")
+    out.append("     {" + ", ".join(f(x) for x in p["pitch"]) + "},")
+    out.append("     {" + ", ".join(str(int(x)) for x in p["reverse"]) + "},")
+    out.append("     {" + ", ".join(str(int(x)) for x in p["shapes"]) + "},")
+    ch = p["chain"] + [0] * (8 - len(p["chain"]))
+    out.append("     Band::%s, %s, %s, %s, %s, %d, %d, %s, %s, %s, %d, {%s}, %s," % (
+        p["band"], f(p["xlow"]), f(p["xhigh"]), f(p["reso"]), f(p["evolve"]), p["evolvebars"], p["echorate"], f(p["echofb"]),
+        f(p["echomix"]), "true" if p["chainon"] else "false", len(p["chain"]), ", ".join(str(x) for x in ch), "true" if p["hasalt"] else "false"))
+    out.append("     {" + ", ".join(f(x) for x in p["alt"]) + "}},")
 out.append("}};\n")
-out.append("""inline Pattern presetPattern(const FactoryPreset& fp) noexcept {
+out.append("""// bank: 0-3 (A-D). Com hasAlt, os padroes B e D usam os niveis de alt (o resto igual).
+inline Pattern presetPattern(const FactoryPreset& fp, int bank = 0) noexcept {
     Pattern p{};
+    const bool useAlt = fp.hasAlt && (bank % 2) == 1;
     for (int i = 0; i < kMaxSteps; ++i) {
         const auto k = static_cast<std::size_t>(i);
-        const float v = fp.level[k];
+        const float v = useAlt ? fp.alt[k] : fp.level[k];
         p[k].on = v > 0.0f;
         p[k].level = v > 0.0f ? v : 1.0f;
         p[k].gate = fp.gate[k];
         p[k].repeat = fp.repeat[k];
         p[k].chance = fp.chance[k];
+        p[k].cutoff = fp.cutoff[k];
+        p[k].pan = fp.pan[k];
+        p[k].pitch = fp.pitch[k];
+        p[k].reverse = fp.reverse[k] != 0;
+        p[k].shape = fp.stepShape[k];
     }
     return p;
 }
@@ -205,6 +285,15 @@ inline Params presetParams(const FactoryPreset& fp) noexcept {
     r.swing = fp.swing / 100.0f;
     r.trigger = fp.trigger;
     r.sens = fp.sens / 100.0f;
+    r.band = fp.band;
+    r.xLow = fp.xLow;
+    r.xHigh = fp.xHigh;
+    r.reso = fp.reso / 100.0f;
+    r.evolve = fp.evolve / 100.0f;
+    r.evolveBars = fp.evolveBars;
+    r.echoRate = fp.echoRate;
+    r.echoFeedback = fp.echoFeedback / 100.0f;
+    r.echoMix = fp.echoMix / 100.0f;
     return r;
 }
 

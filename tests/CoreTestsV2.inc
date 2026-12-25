@@ -403,11 +403,14 @@
             for (int t = 2000; t < 48000 * 8 - 400; t += 22050) for (int i = 0; i < 300; ++i) side[static_cast<std::size_t>(t + i)] = 0.9f;
             const auto o = runV2(in, 48000.0, 512, presetPattern(fp), presetParams(fp), 128.0, 0.0, true, midi, nullptr, &side);
             bool fin = true;
-            for (float x : o) fin = fin && std::isfinite(x) && std::abs(x) <= 1.0001f;
+            bool boosts = fp.echoMix > 0.0f || fp.band != Band::Full;  // eco, filtro ressonante e crossover (fase) podem passar do pico de entrada
+            for (int k = 0; k < kMaxSteps; ++k) boosts = boosts || fp.cutoff[static_cast<std::size_t>(k)] < 1.0f;
+            const float bound = boosts ? 6.0f : 1.0001f;
+            for (float x : o) fin = fin && std::isfinite(x) && std::abs(x) <= bound;
             EXPECT(fin, std::string("preset finito: ") + fp.name);
             EXPECT(maxAbsDiff(o, in) > 0.05, std::string("preset muda o som de forma audivel: ") + fp.name);
         }
-        EXPECT(names.size() == static_cast<std::size_t>(kNumFactoryPresets) && kNumFactoryPresets == 90, "90 presets com nomes unicos");
+        EXPECT(names.size() == static_cast<std::size_t>(kNumFactoryPresets) && kNumFactoryPresets == 112, "112 presets com nomes unicos");
         for (int m = 0; m < kNumModes; ++m) EXPECT(perMode[m] >= 10, std::string("pelo menos 10 presets no modo ") + kModeNames[static_cast<std::size_t>(m)]);
         const char* expected[] = {"Techno Shutter", "Melodic Gate", "Rhythmic Flow", "Space Cut", "Minimal Pulse",
                                   "Progressive Motion", "Dark Groove", "Industrial Sequence", "Broken Rhythm", "Deep Stutter"};

@@ -59,3 +59,17 @@ saída    = entrada * (1 - MIX * AMOUNT * (1 - g))
 ## Padrões A-D
 - 4 x 32 passos em `std::atomic` (sem trava). O parâmetro `Pattern` escolhe qual toca: automatizável.
 - Estado: um filho `PATTERN bank="n"` por padrão. Projeto da v0.1 (um `PATTERN` sem `bank`, 16 passos) vira A-D.
+
+## v1.2 — cadeia de sinal por amostra
+```
+entrada -> BAND (crossover LR4: parte com efeito | resto direto)
+        -> FILTRO por passo (SVF passa-baixa, so enquanto algum passo usa)
+        -> modo (GATE / RHYTHM / SEQUENCER: ganho; STUTTER: repeticao com PITCH e REVERSO)
+        -> PAN por passo -> ECO sincronizado (RATE, FEEDBACK, MIX)
+        -> + resto da BAND -> STUTTER de performance (notas C6-F6) -> saida
+```
+- Padrao tocando: CADEIA (por compasso) > nota C5-D#5 > parametro PATTERN. `Engine::process(..., Banks, ..., MidiEvent*)`.
+- EVOLVE: `evolvedStep(passo, indice, periodo, amount)` e funcao pura do periodo da timeline (sem estado acumulado): o
+  render sai igual em qualquer divisao de blocos.
+- Cada recurso novo tem um caminho de bypass exato: com os valores padrao o motor faz as mesmas contas da v1.1.
+- Interface: o processador guarda o pico de entrada e saida em 8 partes de cada passo (atomics) para a forma de onda.
