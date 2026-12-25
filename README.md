@@ -6,7 +6,7 @@ Feito para Ableton Live (10.1 ou mais novo) e outras DAWs. VST3 no Windows; VST3
 
 ![interface](docs/mockup-shutter-fx.png)
 
-## Estado (v1.2.0)
+## Estado (v1.2.1)
 | Recurso | Estado |
 |---|---|
 | Modos GATE, STUTTER, RHYTHM, SEQUENCER | feito, testado |
@@ -19,7 +19,7 @@ Feito para Ableton Live (10.1 ou mais novo) e outras DAWs. VST3 no Windows; VST3
 | Forma de onda ao vivo atrás dos passos; arrastar o padrão como MIDI | feito, testado (arrastar: só no DAW) |
 | Trigger: Sync, Áudio (sidechain ou entrada), MIDI | feito, testado (fora do Ableton) |
 | 4 padrões A-D automatizáveis, RANDOM, LIMPAR | feito, testado |
-| 112 presets de fábrica (30 de techno, 22 com os recursos da v1.2) + presets do usuário | feito, testado |
+| 142 presets de fábrica (30 de techno, 30 de melodic, 22 com os recursos da v1.2) + presets do usuário | feito, testado |
 | Instaladores Windows e Mac | CI |
 | Teste no Ableton | pendente (usuário) |
 
@@ -57,7 +57,7 @@ Só o núcleo e os testes, sem baixar o JUCE: `cmake -S . -B build-core -DSHUTTE
 ## Estrutura
 ```
 include/shutter/Core.h      nucleo DSP (relogio por amostra, 4 modos, swing, chance, triggers) - C++20, sem JUCE
-include/shutter/Presets.h   112 presets de fabrica (gerado por tools/gen_presets.py)
+include/shutter/Presets.h   142 presets de fabrica (gerado por tools/gen_presets.py)
 plugin/                     processador, interface e validacao (JUCE)
 tests/                      testes do nucleo (+ copia congelada do nucleo v0.1 para compatibilidade)
 installer/                  Inno Setup (Windows) e pkg (Mac)

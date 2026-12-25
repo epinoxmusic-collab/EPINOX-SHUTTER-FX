@@ -210,9 +210,70 @@ presets = [
       chain="AAAB"),
     P("Chain Build 8", "Cadeia", mode="Stutter", rate="1/8", length=8, level=[0,0,0,1,0,0,0,1], alt=[1,1,1,1,1,1,1,1],
       repeat=[2,2,2,2,4,4,8,8], chain="AAABAAAB"),
+
+    # ---- MELODIC PACK (v1.2.1): 30 presets de melodic techno / progressive
+    # Arps e leads
+    P("MT Arp Glide", "Melodic - Arp", shape="SoftSquare", smooth=10, level=[1,.6,.85,.5]*4, pan=[-.35,.35]*8,
+      echorate="1/8D", echofb=40, echomix=25),
+    P("MT Arp Shimmer", "Melodic - Arp", mode="Sequencer", shape="Bell", smooth=8, level=[1,.7,.9,.6,1,.8,.9,.6,1,.7,.9,.6,1,.8,1,.7],
+      repeat=[1,1,2,1]*4, gate=[.7,.5,.6,.5]*4, cutoff=[.75,.7,.85,.7]*4, reso=35, echorate="1/4T", echofb=45, echomix=30),
+    P("MT Lead Breath", "Melodic - Lead", shape="Bell", amount=75, smooth=25, level=[1,.7,.9,.6,1,.8,.9,.5,1,.7,.9,.6,1,.8,1,.7],
+      echorate="1/4", echofb=50, echomix=30),
+    P("MT Lead Pulse Echo", "Melodic - Lead", rate="1/8", shape="SoftSquare", smooth=12, length=8, level=[1,.6,1,.7,1,.6,.9,.8],
+      echorate="1/8D", echofb=55, echomix=35),
+    P("MT Pluck Stairs", "Melodic - Arp", shape="ExpDecay", smooth=4, level=[1,.55,.75,.5,.9,.55,.75,.6,1,.55,.75,.5,.9,.6,.8,.7],
+      cutoff=[.55,.6,.65,.7,.75,.8,.85,.9,.55,.6,.65,.7,.75,.8,.85,.95], reso=40),
+    P("MT Neon Triplets", "Melodic - Arp", rate="1/8T", shape="Bell", smooth=10, length=12, level=[1,.6,.8]*4, pan=[-.5,0,.5]*4,
+      echorate="1/8D", echofb=35, echomix=25),
+    # Pads e acordes
+    P("MT Pad Swell Gate", "Melodic - Pad", mode="Rhythm", rate="1/4", shape="Swell", smooth=40, mix=90, level=[.3,.7,1,.6,.4,.8,1,.5]*2),
+    P("MT Chord Ripple", "Melodic - Pad", rate="1/8", shape="Bell", amount=70, smooth=30, level=[1,.6,.8,.5,1,.7,.9,.5,1,.6,.8,.5,1,.7,1,.6],
+      pan=[-.4,.4]*8, echorate="1/4D", echofb=45, echomix=30),
+    P("MT Wide Pad Pan", "Melodic - Pad", mode="Rhythm", rate="1/8", shape="Triangle", amount=60, smooth=45, level=[1,.8,.9,.7]*4,
+      pan=[math.sin(2 * math.pi * i / 16) * .7 for i in range(16)]),
+    P("MT Strings Tremolo", "Melodic - Pad", rate="1/16T", shape="Bell", amount=55, smooth=20, length=12, level=[1,.7,.85]*4),
+    P("MT Chord Filter Wave", "Melodic - Pad", mode="Rhythm", rate="1/8", shape="Bell", amount=50, smooth=35, level=[1]*16,
+      cutoff=[.45 + .5 * (0.5 + 0.5 * math.sin(2 * math.pi * i / 16)) for i in range(16)], reso=30),
+    P("MT Air Pad Highs", "Melodic - Pad", rate="1/16", shape="SoftSquare", smooth=10, band="High", xhigh=3500,
+      level=[1,.5,.8,.4,1,.6,.8,.4,1,.5,.8,.4,1,.6,.9,.5]),
+    # Progressive
+    P("Prog Rolling Chords", "Melodic - Progressive", shape="RampDown", amount=80, smooth=12, swing=15,
+      level=[1,.6,.8,.7,1,.6,.8,.7,1,.6,.8,.7,1,.7,.9,.8], echorate="1/8D", echofb=30, echomix=20),
+    P("Prog Night Pulse", "Melodic - Progressive", rate="1/8", shape="SoftSquare", amount=85, smooth=10, length=8,
+      level=[1,.5,.8,.5,1,.6,.8,.4]),
+    P("Prog Horizon Swell", "Melodic - Progressive", mode="Rhythm", rate="1/4", shape="Swell", amount=70, smooth=35, level=[.4,.7,1,.5,.5,.8,1,.6]*2,
+      echorate="1/2", echofb=40, echomix=25),
+    P("Prog Drive Sidechain", "Melodic - Progressive", rate="1/4", shape="RampUp", amount=75, smooth=10, length=4, level=[1]*4, band="Low", xlow=180),
+    P("Prog Silk Sequencer", "Melodic - Progressive", mode="Sequencer", smooth=6, level=[1,.6,.8,.5]*4, repeat=[1,2,1,1]*4, gate=[.7,.5,.6,.4]*4,
+      evolve=30, evolvebars=8),
+    P("Prog Dawn Arp", "Melodic - Progressive", shape="ExpDecay", smooth=5, level=[1,0,.8,.6,1,0,.7,.6,1,0,.8,.6,1,.5,.9,.6],
+      echorate="1/16D", echofb=45, echomix=30),
+    # Breakdown / emocao
+    P("MT Breakdown Echoes", "Melodic - Breakdown", rate="1/4", shape="ExpDecay", amount=90, smooth=20, mix=90,
+      level=[1,0,0,.6,0,0,.8,0,1,0,0,.6,0,.5,0,0], echorate="1/4D", echofb=65, echomix=50),
+    P("MT Heart Beat Gate", "Melodic - Breakdown", rate="1/8", shape="Bell", amount=80, smooth=25, level=[1,.6,0,0,1,.6,0,0,1,.6,0,0,1,.6,0,.3]),
+    P("MT Tension Filter Rise", "Melodic - Breakdown", mode="Rhythm", shape="Bell", amount=40, smooth=40, length=32, level=[1]*32,
+      cutoff=[.2 + .8 * i / 31 for i in range(32)], reso=55),
+    P("MT Emotional Stutter", "Melodic - Breakdown", mode="Stutter", rate="1/8", level=[0,0,0,1,0,0,0,.8,0,0,0,1,0,0,1,1],
+      repeat=[2,2,2,3,2,2,2,2,2,2,2,4,2,2,4,8], echorate="1/8D", echofb=50, echomix=35),
+    P("MT Reverse Swell Fill", "Melodic - Breakdown", mode="Stutter", rate="1/4", length=4, level=[0,0,1,1], repeat=[2,2,2,4], reverse=[0,0,1,1],
+      echorate="1/4", echofb=45, echomix=30),
+    P("MT Drop Tape Stop", "Melodic - Breakdown", mode="Stutter", rate="1/2", length=4, level=[0,0,0,1], repeat=[2,2,2,4], pitch=[0,0,0,-12]),
+    # Afterhours / hipnotico melodico
+    P("MT Afterhours Mist", "Melodic - Afterhours", rate="1/8", shape="SoftSquare", amount=70, smooth=18, level=[1,.5,.8,.4,1,.6,.7,.4]*2,
+      evolve=40, evolvebars=4, echorate="1/8D", echofb=50, echomix=25),
+    P("MT Hypnotic Bells", "Melodic - Afterhours", shape="ExpDecay", smooth=4, length=7, level=[1,0,.7,1,0,.8,0],
+      pan=[-.6,0,.6,-.3,0,.3,0], echorate="1/16D", echofb=55, echomix=30),
+    P("MT Deep Mid Chops", "Melodic - Afterhours", mode="Sequencer", band="Mid", xlow=300, xhigh=4000, smooth=5,
+      level=[1,.6,.8,.5]*4, repeat=[1,1,2,1,1,3,1,1]*2, gate=[.5,.4,.6,.3]*4),
+    P("MT Shape Morph", "Melodic - Afterhours", smooth=6, level=[1,.7,.9,.6]*4,
+      shapes=["Bell","SoftSquare","ExpDecay","Swell","Bell","Triangle","ExpDecay","SoftSquare"]*2),
+    P("MT Polymeter Dream", "Melodic - Afterhours", shape="Bell", smooth=15, length=5, level=[1,.6,.9,.5,.8], echorate="1/4T", echofb=40, echomix=25),
+    P("MT Starlight Chain", "Melodic - Afterhours", rate="1/8", shape="Bell", smooth=15, level=[1,.6,.8,.5,1,.7,.8,.5,1,.6,.8,.5,1,.7,.9,.6],
+      alt=[1,0,0,0,.8,0,0,0,1,0,0,0,.8,0,.6,0], chain="AAAB", echorate="1/8D", echofb=45, echomix=25),
 ]
 
-assert len(presets) == 112, len(presets)
+assert len(presets) == 142, len(presets)
 names = [p["name"] for p in presets]
 assert len(set(names)) == len(names), "nomes repetidos"
 

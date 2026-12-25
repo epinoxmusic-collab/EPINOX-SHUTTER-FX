@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 — 2026-12-25
+Pacote melodic: 30 presets novos (total 142). Som, parâmetros e os 112 presets anteriores iguais à 1.2.0. Build e instalador para Windows e Mac.
+- Categorias "Melodic - ...": Arp (4), Lead (2), Pad (6), Progressive (6), Breakdown (6) e Afterhours (6).
+- Usam os recursos da v1.2: eco sincronizado (1/8D, 1/4T...), pan por passo, filtro por passo com subida de tensão, multibanda (só agudos / só médios / sidechain nos graves), forma por passo, evolve, tape stop, reverso e cadeia (MT Starlight Chain).
+- Testes: núcleo 12.452 verificações e `ShutterPluginCheck` 36.788 no Linux, 0 falhas (os 142 presets carregados no plugin e comparados com o núcleo).
+- Não testado: no Ableton e num Mac real.
+
 ## 1.2.0 — 2026-12-25
 Versão grande: multibanda, filtro/pan/pitch/reverso/forma por passo, eco com feedback, evolve, cadeia, performance por MIDI,
 forma de onda e MIDI do padrão. Com tudo da v1.2 no padrão, o som é o mesmo da v1.1 (o GATE continua bit a bit igual à v0.1).

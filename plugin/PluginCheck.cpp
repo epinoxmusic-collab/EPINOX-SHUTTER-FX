@@ -710,7 +710,7 @@ int main(int argc, char** argv) {
             EXPECT(compareWithCore(q, 48000.0, 512, 0.5, true, static_cast<unsigned>(k)) == 0.0f, juce::String("som do preset ") + fp.name);
             ++checked;
         }
-        EXPECT(checked == 22, "22 presets da v1.2");
+        EXPECT(checked == core::kNumFactoryPresets - 90, "presets da v1.2 em diante: " + juce::String(checked));
 
         // presets do usuario guardam os recursos novos
         {

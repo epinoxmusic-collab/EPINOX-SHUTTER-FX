@@ -360,7 +360,7 @@
             EXPECT(om.L == in, "ECHO com MIX 0 = som original, bit a bit");
         }
 
-        // ---- presets: os 90 da v1.1 ficam neutros nos recursos novos (mesmo som); os 22 novos usam os recursos
+        // ---- presets: os 90 da v1.1 ficam neutros nos recursos novos (mesmo som); os 22 da v1.2 usam os recursos
         {
             for (int i = 0; i < kNumFactoryPresets; ++i) {
                 const auto& fp = kFactoryPresets[static_cast<std::size_t>(i)];
@@ -370,7 +370,7 @@
                     neutral = neutral && fp.cutoff[kk] == 1.0f && fp.pan[kk] == 0.0f && fp.pitch[kk] == 0.0f && fp.reverse[kk] == 0 && fp.stepShape[kk] == -1;
                 }
                 if (i < 90) EXPECT(neutral, std::string("preset da v1.1 sem recurso novo: ") + fp.name);
-                else EXPECT(!neutral, std::string("preset da v1.2 usa um recurso novo: ") + fp.name);
+                else if (i < 112) EXPECT(!neutral, std::string("preset da v1.2 usa um recurso novo: ") + fp.name);
                 const Params pp = presetParams(fp);
                 EXPECT(pp.echoRate >= 0 && pp.echoRate < kNumEchoRates && pp.evolveBars >= 0 && pp.evolveBars < 4 && fp.chainLen >= 1 && fp.chainLen <= kMaxChain,
                        std::string("preset com valores validos: ") + fp.name);
